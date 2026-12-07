@@ -13,6 +13,10 @@ vendor/
 android/build/
 android/abueloos.apk
 android/abueloos.apk.idsig
+familia-android/keystore/
+familia-android/build/
+familia-android/familia.apk
+familia-android/familia.apk.idsig
 ios/build/
 ios/*.xcodeproj/
 __pycache__/

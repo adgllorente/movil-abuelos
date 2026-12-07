@@ -1,14 +1,14 @@
 # AbueloOS
 
-**Un móvil Android que tus abuelos sí saben usar, y una app de iPhone para que la familia lo cuide desde casa.**
+**Un móvil Android que tus abuelos sí saben usar, y una app (iPhone o Android) para que la familia lo cuide desde casa.**
 Todo el código es open source (licencia MIT).
 
 AbueloOS convierte un Android normal en un teléfono sencillo para personas mayores:
 botones enormes con dibujos, las caras de la familia arriba, y nada que se pueda romper o desconfigurar.
-AbueloOS Familia (iPhone) deja a hijos y nietos ver cómo está y cambiarle cosas a distancia.
+AbueloOS Familia (iPhone o Android) deja a hijos y nietos ver cómo está y cambiarle cosas a distancia.
 
 > *English:* AbueloOS turns a stock Android phone into a big-button, can't-break-it phone for elderly
-> people, plus an iPhone app the family uses to check on it and change its settings remotely. MIT licensed.
+> people, plus a family app (iPhone or Android) to check on it and change its settings remotely. MIT licensed.
 
 https://github.com/user-attachments/assets/da38e0ff-d569-43bd-a2aa-021b41d515a7
 
@@ -32,7 +32,7 @@ https://github.com/user-attachments/assets/da38e0ff-d569-43bd-a2aa-021b41d515a7
 - Modo silencio automático en lugares marcados (misa, médico) y vuelta al sonido al salir.
 - Como «propietario del dispositivo» impide cambiar el idioma, poner modo avión, desinstalar apps o resetearlo.
 
-**En el iPhone de la familia (AbueloOS Familia)**
+**En el móvil de la familia (AbueloOS Familia, iPhone o Android)**
 
 - Batería, si ya ha usado el móvil hoy y, si lo permite, dónde está.
 - Contactos y orden de las caras de marcación rápida.
@@ -40,7 +40,9 @@ https://github.com/user-attachments/assets/da38e0ff-d569-43bd-a2aa-021b41d515a7
 - Botones de su pantalla (radio, banco, WhatsApp) con vista previa en directo.
 - Llamadas: manos libres, bloqueo de desconocidos, «espera al médico» y palabra secreta contra estafas.
 
-Los cambios hechos en el iPhone llegan a su móvil en el siguiente sincronizado (cada 3 minutos).
+Los cambios hechos en la app de la familia llegan a su móvil en el siguiente sincronizado (cada 3 minutos).
+
+![AbueloOS Familia en Android: estado, contactos, medicinas y vista previa de su pantalla](docs/familia-android.jpg)
 
 ## ¿No sabes programar?
 
@@ -59,7 +61,8 @@ así que cualquier feedback es bienvenido: en sus [issues](https://github.com/ht
 | Carpeta | Qué hay |
 | --- | --- |
 | `android/` | AbueloOS (Java, sin Gradle). `build.sh` compila con aapt2/javac/d8 en segundos. |
-| `ios/` | AbueloOS Familia (SwiftUI, iOS 17). Proyecto generado con XcodeGen. |
+| `ios/` | AbueloOS Familia para iPhone (SwiftUI, iOS 17). Proyecto generado con XcodeGen. |
+| `familia-android/` | AbueloOS Familia para Android 8 o superior (Java, sin Gradle, igual que `android/`). |
 | `backend/supabase/migrations/` | Esquema de la base de datos (Supabase / Postgres). |
 | `scripts/` | Preparar un móvil por USB (`provision_phone.sh`) y conectarlo a la nube (`connect_cloud.sh`). |
 
@@ -77,6 +80,16 @@ bash android/build.sh
 
 La primera compilación crea tu propia clave de firma en `android/keystore/` y guarda su contraseña en `.env`.
 No las subas a ningún sitio y guárdalas: las actualizaciones tienen que firmarse con la misma clave.
+
+**App de la familia en Android** (con lo mismo instalado):
+
+```bash
+bash familia-android/build.sh
+adb install familia-android/familia.apk
+```
+
+Tiene su propia clave en `familia-android/keystore/`, con la contraseña en `familia-android/keystore/familia.pass`.
+Guarda esa carpeta igual que la otra.
 
 **iPhone**:
 
@@ -103,7 +116,7 @@ AbueloOS bloquea el reseteo desde Ajustes. Para quitarlo, resetea el móvil de f
 2. Añade a `.env` las líneas de `.env.example` y rellena la URL, la clave `anon` y el id del abuelo (por ejemplo `carmen`).
    Si `.env` ya existe, no lo sustituyas: guarda la contraseña de tu clave de firma.
 3. Con el móvil por USB: `bash scripts/connect_cloud.sh`.
-4. En la app del iPhone, pulsa la nube de arriba a la derecha y pega la misma URL y clave.
+4. En la app de la familia (iPhone o Android), pulsa la nube de arriba a la derecha y pega la misma URL y clave.
 
 ⚠️ La migración `002` es para **una sola familia**: quien tenga la clave `anon` puede leer **y cambiar** los datos
 de esa familia: ver la última posición del móvil, cambiar contactos (incluido «descolgar solo»), medicinas, la palabra
@@ -114,10 +127,12 @@ hay que cambiar esas reglas por otras basadas en Supabase Auth.
 
 - Los datos de la familia solo van al proyecto de Supabase que tú configures. No hay analítica.
   (La radio y WhatsApp se conectan, claro, a sus propios servidores.)
+- Los mapas de la app de la familia vienen de Apple Maps (iPhone) o de OpenStreetMap (Android): al verlos,
+  ese servicio sabe qué zona del mapa estás mirando. «Abrir en Mapas» le pasa su posición a la app de mapas de tu móvil.
 - La posición solo se envía si el móvil tiene permiso de ubicación; se renueva cada 10 minutos.
 - `.env`, las claves de firma y las fotos de la familia están en `.gitignore`.
 
 ## Licencia
 
-MIT. Ver [LICENSE](LICENSE). Los dibujos de los botones (`android/res_nano/`, `ios/Resources/`) están incluidos bajo la misma licencia.
+MIT. Ver [LICENSE](LICENSE). Los dibujos de los botones (`android/res_nano/`, `ios/Resources/`, `familia-android/res/`) están incluidos bajo la misma licencia.
 Los logotipos de las emisoras de radio no se incluyen: son marcas de sus dueños y el botón muestra el nombre de la emisora.
