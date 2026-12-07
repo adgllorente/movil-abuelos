@@ -1,0 +1,20 @@
+# Secrets and signing keys: never commit
+.env
+.env.local
+android/keystore/
+*.jks
+*.keystore
+
+# Family photos and third-party APKs
+assets/
+vendor/
+
+# Build output
+android/build/
+android/abueloos.apk
+android/abueloos.apk.idsig
+ios/build/
+ios/*.xcodeproj/
+__pycache__/
+.DS_Store
+supabase/.temp/

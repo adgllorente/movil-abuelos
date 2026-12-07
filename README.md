@@ -1,0 +1,109 @@
+# AbueloOS
+
+**Un móvil Android que tus abuelos sí saben usar, y una app de iPhone para que la familia lo cuide desde casa.**
+Todo el código es open source (licencia MIT).
+
+AbueloOS convierte un Android normal en un teléfono sencillo para personas mayores:
+botones enormes con dibujos, las caras de la familia arriba, y nada que se pueda romper o desconfigurar.
+AbueloOS Familia (iPhone) deja a hijos y nietos ver cómo está y cambiarle cosas a distancia.
+
+> *English:* AbueloOS turns a stock Android phone into a big-button, can't-break-it phone for elderly
+> people, plus an iPhone app the family uses to check on it and change its settings remotely. MIT licensed.
+
+![AbueloOS en Android y AbueloOS Familia en iPhone](docs/capturas.jpg)
+
+🎬 [Vídeo de 48 s enseñando cómo funciona](docs/abueloos-promo.mp4) (todo con datos de ejemplo).
+
+## Qué hace
+
+**En su móvil (Android, AbueloOS)**
+
+- Pantalla de inicio con 3 caras de la familia (marcación directa) y botones grandes:
+  LLAMAR, FOTOS, CÁMARA, RADIO, WHATSAPP (si está instalado) y, si queda un hueco, AYUDA (llama al primer contacto).
+- Pulsación «anti-roce»: un botón solo responde si se aprieta de verdad (≥ 95 ms), con clic y vibración.
+- Teléfono a pantalla completa con letra gigante; manos libres al contestar.
+- Si llama alguien de la familia marcado como «descolgar solo», lo anuncia en voz alta y descuelga.
+- Bloqueo opcional de números desconocidos y ocultos, con «espera al médico» (3 h sin bloqueo).
+- Avisos de medicinas a pantalla completa («¿Te la has tomado ya?»), con aviso suave después de una llamada.
+- Cámara de 2 botones, con lupa 3× y linterna para leer letra pequeña.
+- Radio de 4 emisoras con un solo toque.
+- Modo silencio automático en lugares marcados (misa, médico) y vuelta al sonido al salir.
+- Como «propietario del dispositivo» impide cambiar el idioma, poner modo avión, desinstalar apps o resetearlo.
+
+**En el iPhone de la familia (AbueloOS Familia)**
+
+- Batería, si ya ha usado el móvil hoy y, si lo permite, dónde está.
+- Contactos y orden de las caras de marcación rápida.
+- Medicinas con su hora.
+- Botones de su pantalla (radio, banco, WhatsApp) con vista previa en directo.
+- Llamadas: manos libres, bloqueo de desconocidos, «espera al médico» y palabra secreta contra estafas.
+
+Los cambios hechos en el iPhone llegan a su móvil en el siguiente sincronizado (cada 3 minutos).
+
+## Estructura
+
+| Carpeta | Qué hay |
+| --- | --- |
+| `android/` | AbueloOS (Java, sin Gradle). `build.sh` compila con aapt2/javac/d8 en segundos. |
+| `ios/` | AbueloOS Familia (SwiftUI, iOS 17). Proyecto generado con XcodeGen. |
+| `backend/supabase/migrations/` | Esquema de la base de datos (Supabase / Postgres). |
+| `scripts/` | Preparar un móvil por USB (`provision_phone.sh`) y conectarlo a la nube (`connect_cloud.sh`). |
+
+## Compilar
+
+**Android** (macOS con Homebrew):
+
+```bash
+brew install openjdk python pillow
+brew install --cask android-commandlinetools android-platform-tools
+export JAVA_HOME="$(brew --prefix openjdk)/libexec/openjdk.jdk/Contents/Home"
+sdkmanager "platforms;android-36" "build-tools;35.0.0"
+bash android/build.sh
+```
+
+La primera compilación crea tu propia clave de firma en `android/keystore/` y guarda su contraseña en `.env`.
+No las subas a ningún sitio y guárdalas: las actualizaciones tienen que firmarse con la misma clave.
+
+**iPhone**:
+
+```bash
+brew install xcodegen
+cd ios && xcodegen generate && open AbueloOSFamilia.xcodeproj
+```
+
+Sin nube, la app enseña una familia de ejemplo para probarla.
+
+## Preparar el móvil
+
+1. Móvil recién reseteado: completa la bienvenida **sin** cuenta de Google (debe haber 0 cuentas).
+2. Activa las opciones de desarrollador y la depuración USB.
+3. Conéctalo por USB y ejecuta `bash scripts/provision_phone.sh`.
+
+El script instala AbueloOS, lo hace propietario del dispositivo, lanzador y teléfono por defecto, y da los permisos.
+Si dejas el APK oficial de WhatsApp en `vendor/WhatsApp.apk`, también lo instala (comprueba antes que lo firma WhatsApp).
+AbueloOS bloquea el reseteo desde Ajustes. Para quitarlo, resetea el móvil de fábrica desde el modo recovery.
+
+## Conectar la nube
+
+1. Crea un proyecto en [Supabase](https://supabase.com) y ejecuta las migraciones de `backend/supabase/migrations/` en orden.
+2. Añade a `.env` las líneas de `.env.example` y rellena la URL, la clave `anon` y el id del abuelo (por ejemplo `carmen`).
+   Si `.env` ya existe, no lo sustituyas: guarda la contraseña de tu clave de firma.
+3. Con el móvil por USB: `bash scripts/connect_cloud.sh`.
+4. En la app del iPhone, pulsa la nube de arriba a la derecha y pega la misma URL y clave.
+
+⚠️ La migración `002` es para **una sola familia**: quien tenga la clave `anon` puede leer **y cambiar** los datos
+de esa familia: ver la última posición del móvil, cambiar contactos (incluido «descolgar solo»), medicinas, la palabra
+secreta o quitar el bloqueo de desconocidos. Trátala como una contraseña y no la metas en ninguna web. Antes de usarlo con varias familias
+hay que cambiar esas reglas por otras basadas en Supabase Auth.
+
+## Privacidad
+
+- Los datos de la familia solo van al proyecto de Supabase que tú configures. No hay analítica.
+  (La radio y WhatsApp se conectan, claro, a sus propios servidores.)
+- La posición solo se envía si el móvil tiene permiso de ubicación; se renueva cada 10 minutos.
+- `.env`, las claves de firma y las fotos de la familia están en `.gitignore`.
+
+## Licencia
+
+MIT. Ver [LICENSE](LICENSE). Los dibujos de los botones (`android/res_nano/`, `ios/Resources/`) están incluidos bajo la misma licencia.
+Los logotipos de las emisoras de radio no se incluyen: son marcas de sus dueños y el botón muestra el nombre de la emisora.
