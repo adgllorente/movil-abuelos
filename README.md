@@ -9,7 +9,7 @@
   <a href="#compilar"><img alt="La familia: iPhone con iOS 17 o Android 8" src="docs/badges/familia.svg"></a>
 </p>
 
-https://github.com/user-attachments/assets/e1b48285-834a-4b4d-b976-13ecceb9d75c
+https://github.com/user-attachments/assets/cc6efa2a-49cb-4e83-a5f3-008a96c46759
 
 <sub>1 minuto enseñando cómo funciona, con capturas reales y datos de ejemplo. Música original. Si no se reproduce: [descargar el vídeo](docs/abueloos-promo.mp4).</sub>
 
