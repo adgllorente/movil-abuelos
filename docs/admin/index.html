@@ -76,6 +76,7 @@
     <div class="toolbar" role="group" aria-label="Acciones">
       <button type="button" class="btn btn-dark" id="btn-refresh">Actualizar</button>
       <button type="button" class="btn btn-green" id="btn-copy">Copiar todos los correos</button>
+      <button type="button" class="btn btn-green" id="btn-copy-phones">Copiar todos los teléfonos</button>
       <button type="button" class="btn btn-ghost" id="btn-csv">Descargar CSV</button>
     </div>
 
@@ -102,6 +103,10 @@
     </section>
 
     <div class="grid">
+      <section class="card" aria-labelledby="b-pref-title">
+        <h2 id="b-pref-title">Cómo prefieren que les contactemos</h2>
+        <ul class="bars" id="b-pref"></ul>
+      </section>
       <section class="card" aria-labelledby="b-who-title">
         <h2 id="b-who-title">¿Para quién es?</h2>
         <ul class="bars" id="b-who"></ul>
@@ -125,7 +130,7 @@
       <div class="search">
         <label for="search">Buscar</label>
         <input id="search" type="search" autocomplete="off" spellcheck="false"
-               placeholder="Correo, nombre, provincia…" aria-describedby="search-count">
+               placeholder="Correo, teléfono, nombre, provincia…" aria-describedby="search-count">
         <p class="hint" id="search-count" aria-live="polite"></p>
       </div>
       <div class="table-scroll" tabindex="0" role="region" aria-labelledby="list-title">
@@ -134,6 +139,8 @@
             <tr>
               <th scope="col">Fecha</th>
               <th scope="col">Correo</th>
+              <th scope="col">Teléfono</th>
+              <th scope="col">Prefiere</th>
               <th scope="col">Nombre</th>
               <th scope="col">Provincia</th>
               <th scope="col">Para quién</th>

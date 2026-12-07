@@ -43,6 +43,26 @@
     } catch (e) { return 'directo'; }
   }
 
+  // Igual que en la base de datos: fuera espacios y signos, 00 = +, 9 cifras españolas = +34.
+  // Devuelve el número en formato internacional, '' si está vacío o null si no es válido.
+  function normPhone(raw) {
+    var p = String(raw || '').replace(/[\s().\/-]/g, '');
+    if (!p) return '';
+    if (/^00/.test(p)) p = '+' + p.slice(2);
+    if (/^[6789]\d{8}$/.test(p)) p = '+34' + p;
+    if (!/^\+[1-9]\d{7,14}$/.test(p)) return null;
+    if (/^\+34/.test(p) && !/^\+34[6789]\d{8}$/.test(p)) return null;
+    return p;
+  }
+
+  // Igual que en la base de datos: se pasa a minúsculas y solo letras sin acentos, cifras y . _ % + ' -
+  function validEmail(e) {
+    e = String(e || '').toLowerCase();
+    return e.length <= 254 &&
+      /^[a-z0-9._%+'-]{1,64}@([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(e) &&
+      !/\.\./.test(e) && !/^\./.test(e) && !/\.@/.test(e);
+  }
+
   function radio(form, name) {
     var el = form.querySelector('input[name="' + name + '"]:checked');
     return el ? el.value : null;
@@ -74,9 +94,32 @@
       ev.preventDefault();
       if (sending) return;
       var email = $('wl-email').value.trim();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 254) {
+      var phoneRaw = $('wl-phone').value.trim();
+      var phone = normPhone(phoneRaw);
+      var pref = radio(form, 'contact_pref');
+      if (!email && !phoneRaw) {
+        say('Pon tu correo o tu teléfono para que podamos contactarte.', 'error');
+        $('wl-email').focus();
+        return;
+      }
+      if (email && !validEmail(email)) {
         say('Revisa el correo: parece que falta algo.', 'error');
         $('wl-email').focus();
+        return;
+      }
+      if (phoneRaw && !phone) {
+        say('Revisa el teléfono: un móvil español tiene 9 cifras; si es de otro país, ponlo con el prefijo (+351…).', 'error');
+        $('wl-phone').focus();
+        return;
+      }
+      if (pref === 'correo' && !email) {
+        say('Has elegido que te contactemos por correo: escribe tu correo o elige otra forma.', 'error');
+        $('wl-email').focus();
+        return;
+      }
+      if ((pref === 'llamada' || pref === 'whatsapp') && !phone) {
+        say('Has elegido que te contactemos por teléfono: escribe tu número o elige otra forma.', 'error');
+        $('wl-phone').focus();
         return;
       }
       if (!$('wl-consent').checked) {
@@ -85,7 +128,9 @@
         return;
       }
       var body = {
-        p_email: email,
+        p_email: email || null,
+        p_phone: phone || null,
+        p_contact_pref: pref,
         p_name: $('wl-name').value.trim().slice(0, 80) || null,
         p_province: sel.value || null,
         p_for_whom: radio(form, 'for_whom'),
@@ -110,11 +155,12 @@
       }).then(function (res) {
         if (res === 'ok') {
           form.reset();
-          say('¡Hecho! Te escribiremos cuando el móvil esté listo. No tienes que hacer nada más.', 'ok');
+          say('¡Hecho! Te contactaremos cuando el móvil esté listo. No tienes que hacer nada más.', 'ok');
         } else if (res === 'busy') {
           say('Ahora mismo se está apuntando mucha gente. Prueba otra vez en unos minutos.', 'error');
         } else {
-          say('Revisa el correo y los datos: algo no está bien escrito.', 'error');
+          say('Revisa el correo, el teléfono y los datos: algo no está bien escrito.', 'error');
+          ($('wl-email').value.trim() ? $('wl-email') : $('wl-phone')).focus();
         }
       }).catch(function () {
         say('No se ha podido enviar. Comprueba tu conexión y prueba otra vez.', 'error');

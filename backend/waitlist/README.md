@@ -2,10 +2,11 @@
 
 Algunas familias no quieren preparar el teléfono ellas mismas. Pueden apuntarse a una
 lista de espera para comprar un teléfono ya preparado. **Nadie paga nada** hasta que el
-teléfono esté listo; entonces se les escribe para ver si de verdad lo quieren.
+teléfono esté listo; entonces se les contacta (correo, llamada o WhatsApp, como prefieran)
+para darles la información y ver si de verdad lo quieren. Cada persona deja su correo, su teléfono o los dos.
 
 La web (`docs/index.html`, en https://htsecurity.github.io/movil-abuelos/) guarda cada persona
-apuntada en una base de datos de Supabase. La página `docs/admin/` te deja verlas, con estadísticas y correos.
+apuntada en una base de datos de Supabase. La página `docs/admin/` te deja verlas, con estadísticas, correos y teléfonos.
 
 Todo esto se configura una sola vez y es gratis.
 
@@ -84,15 +85,24 @@ Mientras `config.js` esté vacío, la web dice «La lista de espera abre muy pro
 
 ## Cómo funciona por dentro
 
-- Una fila por correo. Si alguien se apunta dos veces, se queda lo primero que envió
+- Una fila por correo y por teléfono. Si alguien se apunta dos veces, se queda lo primero que envió
   (así nadie puede cambiar los datos de otra persona). La web responde igual en los dos casos:
   nunca dice quién está apuntado.
-- Si entran más de 60 personas en 10 minutos, la web pide probar más tarde.
+- Freno contra abusos: cada persona puede intentarlo 10 veces cada 10 minutos, y entre todos 600.
+  Se cuentan intentos, no altas, así que la respuesta nunca revela si alguien ya estaba apuntado.
+  Para distinguir a una persona de otra se guarda una huella cifrada de su IP (nunca la IP), que se
+  borra a las 24 horas. Si alguien lo supera, la web le pide probar más tarde.
 - Un campo oculto detecta robots: sus envíos no se guardan.
+- Los teléfonos se guardan en formato internacional: `600 111 222` queda como `+34600111222`.
+  Los números de otros países hay que escribirlos con su prefijo (`+351…`).
 - Se guarda cuándo aceptó cada persona el aviso de privacidad y qué versión del texto
-  vio (`v1-2026-12`).
+  vio (`v2-2026-12`; la `v1` era la versión con solo correo).
 - Para borrar a alguien que lo pida, usa el botón de borrar en `/admin/`.
-- Nadie confirma su correo al apuntarse: el primer correo que les envíes debe preguntarles si siguen
-  queriendo el móvil, y borra a quien no conteste o diga que no.
+- Nadie confirma su correo ni su teléfono al apuntarse: el primer mensaje que les envíes debe
+  preguntarles si siguen queriendo el móvil, y borra a quien no conteste o diga que no.
+- Para escribir a varios a la vez: por correo, en «CCO» (copia oculta); por WhatsApp, uno a uno o con
+  una lista de difusión, **nunca en un grupo**, porque en un grupo todos ven el número de los demás.
+- Si ya habías ejecutado la primera versión del script (solo correo), vuelve a ejecutarlo entero:
+  añade el teléfono sin borrar a nadie.
 - Borra la lista cuando hayas escrito a todos con la oferta y, como mucho, 12 meses después de cada alta
   (es lo que promete el aviso de privacidad).

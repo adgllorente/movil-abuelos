@@ -1,0 +1,34 @@
+name: Necesito ayuda para montarlo
+description: Te atascas preparando el móvil, compilando o vinculando la app de la familia.
+labels: ["ayuda"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Este issue es público: lo ve todo el mundo.** No pongas tu correo, tu teléfono, nombres o
+        direcciones de tu familia, ni la clave de Supabase. Si quieres el móvil ya preparado,
+        apúntate en la [lista de espera](https://htsecurity.github.io/movil-abuelos/#lista), que es privada.
+  - type: dropdown
+    id: paso
+    attributes:
+      label: ¿En qué paso estás?
+      options:
+        - Compilar
+        - Preparar su móvil (provision_phone.sh)
+        - Conectar la nube (Supabase / connect_cloud.sh)
+        - Vincular la app de la familia
+        - Otra cosa
+    validations:
+      required: true
+  - type: input
+    id: moviles
+    attributes:
+      label: ¿Qué móviles usáis?
+      description: Marca, modelo y versión. Por ejemplo «Xiaomi Redmi 9, Android 11» y «iPhone 13, iOS 18».
+  - type: textarea
+    id: que-pasa
+    attributes:
+      label: ¿Qué pasa?
+      description: Qué hiciste, qué esperabas y qué ves. Si pegas lo que sale en la terminal, borra antes claves y correos.
+    validations:
+      required: true

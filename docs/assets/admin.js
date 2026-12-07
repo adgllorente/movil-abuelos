@@ -23,6 +23,7 @@
 
   var FOR_WHOM = { madre_padre: 'Su madre o su padre', abuela_abuelo: 'Su abuela o su abuelo', otra_persona: 'Otra persona' };
   var ANDROID = { usa_el_suyo: 'Usará su Android', quiere_uno_nuevo: 'Quiere uno nuevo', no_lo_se: 'No lo sabe' };
+  var CONTACT = { correo: 'Por correo', llamada: 'Con una llamada', whatsapp: 'Por WhatsApp' };
   var NONE = 'Sin responder';
 
   var rows = [];
@@ -235,7 +236,7 @@
   function wipeData() {
     rows = [];
     lastLoaded = 0;
-    ['tbody', 'chart', 'chart-tbody', 'b-who', 'b-android', 'b-prov', 'b-src'].forEach(function (id) { clear($(id)); });
+    ['tbody', 'chart', 'chart-tbody', 'b-pref', 'b-who', 'b-android', 'b-prov', 'b-src'].forEach(function (id) { clear($(id)); });
     $('search').value = '';
   }
 
@@ -263,6 +264,8 @@
       id: r && r.id,
       created: isNaN(d) ? new Date(0) : d,
       email: str(r && r.email, 254),
+      phone: /^\+[1-9]\d{7,14}$/.test(str(r && r.phone, 20)) ? str(r && r.phone, 20) : '',
+      contact_pref: str(r && r.contact_pref, 20),
       name: str(r && r.name, 80),
       province: str(r && r.province, 60),
       for_whom: str(r && r.for_whom, 40),
@@ -271,6 +274,12 @@
     };
   }
   function label(map, v) { return v ? (map[v] || v) : NONE; }
+  // +34600111222 -> +34 600 111 222; otros países tal cual.
+  function fmtPhone(p) {
+    var m = /^\+34(\d{3})(\d{3})(\d{3})$/.exec(p || '');
+    return m ? '+34 ' + m[1] + ' ' + m[2] + ' ' + m[3] : (p || '');
+  }
+  function who(r) { return r.email || fmtPhone(r.phone) || 'esta persona'; }
 
   async function load(opts) {
     if (loading) return;
@@ -325,6 +334,10 @@
       new Date(lastLoaded).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) +
       '. Se actualiza solo cada minuto.';
     renderChart();
+    renderBars('b-pref', count(function (r) {
+      if (r.contact_pref) return label(CONTACT, r.contact_pref);
+      return r.email && r.phone ? 'Sin preferencia (dejó los dos)' : r.phone ? 'Sin preferencia (solo teléfono)' : 'Sin preferencia (solo correo)';
+    }), 0);
     renderBars('b-who', count(function (r) { return label(FOR_WHOM, r.for_whom); }), 0);
     renderBars('b-android', count(function (r) { return label(ANDROID, r.has_android); }), 0);
     renderBars('b-prov', count(function (r) { return r.province || 'Sin indicar'; }), 10);
@@ -475,7 +488,8 @@
   }
 
   function haystack(r) {
-    return [r.email, r.name, r.province, r.source, label(FOR_WHOM, r.for_whom), label(ANDROID, r.has_android), fmtDate(r.created)]
+    return [r.email, r.phone, fmtPhone(r.phone), r.name, r.province, r.source, label(CONTACT, r.contact_pref),
+      label(FOR_WHOM, r.for_whom), label(ANDROID, r.has_android), fmtDate(r.created)]
       .join(' ').toLowerCase();
   }
   function fold(s) { return s.normalize('NFD').replace(/[̀-ͯ]/g, ''); }
@@ -498,7 +512,24 @@
     list.forEach(function (r) {
       var tr = el('tr');
       tr.appendChild(el('td', 'date', fmtDate(r.created)));
-      tr.appendChild(el('td', 'email', r.email));
+      tr.appendChild(el('td', 'email', r.email || '—'));
+      var tdp = el('td', 'phone');
+      if (r.phone) {
+        var call = el('a', null, fmtPhone(r.phone));
+        call.href = 'tel:' + r.phone;
+        tdp.appendChild(call);
+        var wa = el('a', 'wa', 'WhatsApp');
+        wa.href = 'https://wa.me/' + r.phone.slice(1);
+        wa.target = '_blank';
+        wa.rel = 'noopener noreferrer';
+        wa.setAttribute('aria-label', 'Abrir WhatsApp con ' + fmtPhone(r.phone));
+        tdp.appendChild(document.createTextNode(' '));
+        tdp.appendChild(wa);
+      } else {
+        tdp.textContent = '—';
+      }
+      tr.appendChild(tdp);
+      tr.appendChild(el('td', null, r.contact_pref ? label(CONTACT, r.contact_pref) : '—'));
       tr.appendChild(el('td', null, r.name || '—'));
       tr.appendChild(el('td', null, r.province || '—'));
       tr.appendChild(el('td', null, r.for_whom ? label(FOR_WHOM, r.for_whom) : '—'));
@@ -507,7 +538,7 @@
       var td = el('td', 'act');
       var b = el('button', 'btn btn-small btn-del', 'Borrar');
       b.type = 'button';
-      b.setAttribute('aria-label', 'Borrar a ' + r.email);
+      b.setAttribute('aria-label', 'Borrar a ' + who(r));
       b.addEventListener('click', function () { removeRow(r, b); });
       td.appendChild(b);
       tr.appendChild(td);
@@ -521,14 +552,14 @@
   }
 
   async function removeRow(r, btn) {
-    if (!window.confirm('¿Borrar a ' + r.email + ' de la lista de espera?\n\nSe borran todos sus datos y no se puede deshacer.')) return;
+    if (!window.confirm('¿Borrar a ' + who(r) + ' de la lista de espera?\n\nSe borran todos sus datos y no se puede deshacer.')) return;
     btn.disabled = true;
     try {
       var res = await rpc('waitlist_admin_delete', { p_id: r.id });
       var ok = await readJson(res);
-      if (res.ok && ok === true) msg('Borrado: ' + r.email + '.', 'ok');
-      else if (res.ok) msg('No se encontró a ' + r.email + ' (quizá ya estaba borrado).', 'error');
-      else msg('No se pudo borrar a ' + r.email + ' (error ' + res.status + ').', 'error');
+      if (res.ok && ok === true) msg('Borrado: ' + who(r) + '.', 'ok');
+      else if (res.ok) msg('No se encontró a ' + who(r) + ' (quizá ya estaba borrado).', 'error');
+      else msg('No se pudo borrar a ' + who(r) + ' (error ' + res.status + ').', 'error');
     } catch (e) {
       if (e instanceof AuthError) { await logout('expired'); return; }
       msg('No se pudo conectar para borrar. Prueba otra vez.', 'error');
@@ -546,10 +577,15 @@
     return out;
   }
 
-  async function copyEmails() {
-    var list = allEmails();
-    if (!list.length) { msg('No hay correos que copiar todavía.', 'error'); return; }
-    var text = list.join(', ');
+  function allPhones() {
+    var seen = new Set(), out = [];
+    rows.forEach(function (r) {
+      if (r.phone && !seen.has(r.phone)) { seen.add(r.phone); out.push(r.phone); }
+    });
+    return out;
+  }
+
+  async function copyText(text) {
     var ok = false;
     try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {
       var ta = el('textarea');
@@ -561,7 +597,20 @@
       try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
       document.body.removeChild(ta);
     }
-    if (ok) msg('Copiados ' + fmtInt(list.length) + ' correos. Pégalos en el campo «CCO» (copia oculta) para que nadie vea los correos de los demás.', 'ok');
+    return ok;
+  }
+
+  async function copyEmails() {
+    var list = allEmails();
+    if (!list.length) { msg('No hay correos que copiar todavía.', 'error'); return; }
+    if (await copyText(list.join(', '))) msg('Copiados ' + fmtInt(list.length) + ' correos. Pégalos en el campo «CCO» (copia oculta) para que nadie vea los correos de los demás.', 'ok');
+    else msg('El navegador no dejó copiar. Usa «Descargar CSV» en su lugar.', 'error');
+  }
+
+  async function copyPhones() {
+    var list = allPhones();
+    if (!list.length) { msg('No hay teléfonos que copiar todavía.', 'error'); return; }
+    if (await copyText(list.join('\n'))) msg('Copiados ' + fmtInt(list.length) + ' teléfonos, uno por línea. Si escribes por WhatsApp, hazlo uno a uno o con una lista de difusión, nunca en un grupo: en un grupo todos ven el número de los demás.', 'ok');
     else msg('El navegador no dejó copiar. Usa «Descargar CSV» en su lugar.', 'error');
   }
 
@@ -575,12 +624,12 @@
 
   function downloadCsv() {
     if (!rows.length) { msg('No hay datos que descargar todavía.', 'error'); return; }
-    var head = ['Fecha', 'Correo', 'Nombre', 'Provincia', 'Para quién', 'Android', 'Fuente'];
+    var head = ['Fecha', 'Correo', 'Teléfono', 'Prefiere', 'Nombre', 'Provincia', 'Para quién', 'Android', 'Fuente'];
     var lines = [head.map(csvCell).join(';')];
     rows.forEach(function (r) {
       lines.push([
         dayKey(r.created) + ' ' + String(r.created.getHours()).padStart(2, '0') + ':' + String(r.created.getMinutes()).padStart(2, '0'),
-        r.email, r.name, r.province,
+        r.email, fmtPhone(r.phone), r.contact_pref ? label(CONTACT, r.contact_pref) : '', r.name, r.province,
         r.for_whom ? label(FOR_WHOM, r.for_whom) : '',
         r.has_android ? label(ANDROID, r.has_android) : '',
         r.source
@@ -616,6 +665,7 @@
     $('btn-retry').addEventListener('click', function () { load(); });
     $('btn-refresh').addEventListener('click', function () { load(); });
     $('btn-copy').addEventListener('click', copyEmails);
+    $('btn-copy-phones').addEventListener('click', copyPhones);
     $('btn-csv').addEventListener('click', downloadCsv);
     var resizeTimer = null, lastWidth = $('chart').clientWidth;
     window.addEventListener('resize', function () {

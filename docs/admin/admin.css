@@ -145,6 +145,9 @@ table.data th { font-weight: 800; background: #f5f7fa; white-space: nowrap; }
 table.data td { overflow-wrap: anywhere; min-width: 6rem; }
 table.data td.date { white-space: nowrap; font-variant-numeric: tabular-nums; min-width: 0; }
 table.data td.email { min-width: 12rem; font-weight: 700; }
+table.data td.phone { white-space: nowrap; min-width: 0; font-variant-numeric: tabular-nums; }
+table.data td.phone a { font-weight: 700; }
+table.data td.phone a.wa { font-weight: 600; font-size: .85rem; margin-left: .3rem; }
 table.data td.act { min-width: 0; text-align: right; overflow-wrap: normal; }
 table.data.small td { min-width: 0; }
 .empty { color: var(--ink-2); margin-top: .8rem; }

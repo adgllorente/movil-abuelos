@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; connect-src https://*.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>AbueloOS · Un móvil que tus abuelos sí saben usar</title>
-<meta name="description" content="AbueloOS convierte cualquier Android en un móvil sencillo para personas mayores, y la familia lo cuida desde su iPhone o Android. Gratis y open source. Apúntate a la lista de espera del móvil ya preparado.">
+<meta name="description" content="AbueloOS convierte cualquier Android en un móvil sencillo para personas mayores, y la familia lo cuida desde su iPhone o Android. Gratis y open source. Apúntate con tu correo o tu teléfono a la lista de espera del móvil ya preparado.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="AbueloOS · Un móvil que tus abuelos sí saben usar">
 <meta property="og:description" content="Android para ellos. iPhone o Android para la familia. Gratis y open source.">
@@ -96,7 +96,7 @@
         <ul class="links">
           <li><a data-repo-path="#preparar-el-móvil" href="https://github.com/htsecurity/movil-abuelos#preparar-el-móvil">Cómo preparar su móvil</a></li>
           <li><a data-repo-path="#conectar-la-nube" href="https://github.com/htsecurity/movil-abuelos#conectar-la-nube">Cómo conectarlo con la app de la familia</a></li>
-          <li><a data-repo-path="/issues/new" href="https://github.com/htsecurity/movil-abuelos/issues/new">¿Te atascas? Abre un issue en GitHub y te ayudamos</a></li>
+          <li><a data-repo-path="/issues/new/choose" href="https://github.com/htsecurity/movil-abuelos/issues/new/choose">¿Te atascas? Abre un issue en GitHub y te ayudamos (es público: sin correos ni teléfonos)</a></li>
         </ul>
         <p class="muted">¿No sabes programar? <a href="https://github.com/htsecurity/freevibe">freevibe</a> es un asistente de IA gratis
           que te guía paso a paso.</p>
@@ -113,17 +113,30 @@
   <section id="lista" class="band" aria-labelledby="lista-title">
     <div class="wrap narrow">
       <h2 id="lista-title">Lista de espera del móvil ya preparado</h2>
-      <p>Déjanos tu correo y te escribimos cuando esté listo. <strong>No pagas nada ahora</strong> y no te comprometes a nada.</p>
+      <p>Déjanos tu correo o tu teléfono y te contactamos para darte toda la información cuando esté listo.
+        <strong>No pagas nada ahora</strong> y no te comprometes a nada.</p>
 
-      <p id="wl-closed" class="notice" hidden>La lista de espera abre muy pronto. Mientras tanto, puedes
-        <a data-repo href="https://github.com/htsecurity/movil-abuelos">prepararlo tú gratis</a> o escribirnos en los
-        <a data-repo-path="/issues" href="https://github.com/htsecurity/movil-abuelos/issues">issues de GitHub</a>.</p>
+      <p id="wl-closed" class="notice" hidden>La lista de espera abre muy pronto. Mientras tanto, escríbenos a
+        <a class="contact-link contact-text" href="privacidad.html#contacto">nuestro correo</a> y te apuntamos nosotros.
+        Por favor, no dejes tu correo ni tu teléfono en los issues de GitHub ni en respuestas públicas: los ve todo el mundo.</p>
 
       <form id="wl-form" class="card form" novalidate>
+        <p class="muted small" id="wl-contact-hint">Pon tu correo, tu teléfono o los dos. Con uno basta.</p>
         <div class="field">
-          <label for="wl-email">Tu correo <span class="req">(obligatorio)</span></label>
-          <input id="wl-email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" required>
+          <label for="wl-email">Tu correo</label>
+          <input id="wl-email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" aria-describedby="wl-contact-hint">
         </div>
+        <div class="field">
+          <label for="wl-phone">Tu teléfono</label>
+          <input id="wl-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="25" aria-describedby="wl-contact-hint wl-phone-hint">
+          <p class="muted small field-hint" id="wl-phone-hint">Si no es de España, ponlo con el prefijo, por ejemplo +351…</p>
+        </div>
+        <fieldset class="field">
+          <legend>¿Cómo prefieres que te contactemos? <span class="opt">(opcional)</span></legend>
+          <label class="choice"><input type="radio" name="contact_pref" value="correo"> Por correo</label>
+          <label class="choice"><input type="radio" name="contact_pref" value="llamada"> Con una llamada</label>
+          <label class="choice"><input type="radio" name="contact_pref" value="whatsapp"> Por WhatsApp</label>
+        </fieldset>
         <div class="field">
           <label for="wl-name">Tu nombre <span class="opt">(opcional)</span></label>
           <input id="wl-name" name="name" type="text" autocomplete="given-name" maxlength="80">
@@ -153,13 +166,14 @@
         <div class="field consent">
           <label class="choice">
             <input id="wl-consent" name="consent" type="checkbox" required>
-            Acepto que AbueloOS guarde mi correo y estos datos solo para escribirme cuando el móvil esté listo.
+            Acepto que AbueloOS guarde mi correo o teléfono y estos datos solo para contactarme cuando el móvil esté listo.
             He leído el <a href="privacidad.html">aviso de privacidad</a>.
           </label>
         </div>
         <p><button id="wl-submit" class="btn btn-primary btn-big" type="submit">Apuntarme</button></p>
         <p id="wl-status" class="status" role="status" aria-live="polite"></p>
-        <p class="muted small">Puedes borrarte cuando quieras escribiendo a <a class="contact-link" href="privacidad.html#contacto">nuestro correo</a>.</p>
+        <p class="muted small">Puedes borrarte cuando quieras escribiendo a <a class="contact-link" href="privacidad.html#contacto">nuestro correo</a>.
+          Lo que escribas aquí solo lo vemos nosotros.</p>
       </form>
     </div>
   </section>

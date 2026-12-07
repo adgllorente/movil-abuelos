@@ -1,0 +1,21 @@
+name: Algo no funciona bien
+description: Un fallo en la app del abuelo o en la de la familia.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Este issue es público.** No pongas correos, teléfonos, nombres de tu familia ni claves.
+  - type: input
+    id: moviles
+    attributes:
+      label: ¿En qué móvil?
+      description: Marca, modelo y versión de Android o iOS.
+    validations:
+      required: true
+  - type: textarea
+    id: que-pasa
+    attributes:
+      label: ¿Qué pasa y cómo se repite?
+    validations:
+      required: true

@@ -5,8 +5,10 @@
 -- pulsa "Run". Se puede ejecutar varias veces sin romper nada (idempotente).
 --
 -- Qué crea:
---   public.waitlist          una fila por correo (en minúsculas, sin espacios)
+--   public.waitlist          una fila por persona: correo, teléfono o los dos
 --   public.waitlist_admins   correos que pueden ver la lista desde /admin/
+--   public.waitlist_attempts intentos de las últimas 24 h (para frenar abusos;
+--                            sin IP: solo una huella cifrada que no se puede revertir)
 --   public.join_waitlist()          apuntarse (la usa la web pública)
 --   public.waitlist_admin_list()    ver la lista (solo administradores)
 --   public.waitlist_admin_delete()  borrar a alguien (peticiones de baja)
@@ -22,21 +24,44 @@ create table if not exists public.waitlist (
     id              uuid primary key default gen_random_uuid(),
     created_at      timestamptz not null default now(),
     updated_at      timestamptz not null default now(),
-    email           text not null unique
+    email           text unique
                     check (email = lower(email) and char_length(email) between 3 and 254),
+    phone           text unique
+                    check (phone ~ '^\+[1-9][0-9]{7,14}$'),
+    contact_pref    text check (contact_pref in ('correo', 'llamada', 'whatsapp')),
     name            text check (char_length(name) <= 80),
     province        text check (char_length(province) <= 60),
     for_whom        text check (for_whom in ('madre_padre', 'abuela_abuelo', 'otra_persona')),
     has_android     text check (has_android in ('usa_el_suyo', 'quiere_uno_nuevo', 'no_lo_se')),
     source          text check (char_length(source) <= 60),
     consent_at      timestamptz not null default now(),
-    consent_version text not null
+    consent_version text not null,
+    constraint waitlist_email_or_phone check (email is not null or phone is not null)
 );
+
+-- Si la tabla ya existía de la primera versión (solo correo), se pone al día.
+alter table public.waitlist add column if not exists phone text unique
+    check (phone ~ '^\+[1-9][0-9]{7,14}$');
+alter table public.waitlist add column if not exists contact_pref text
+    check (contact_pref in ('correo', 'llamada', 'whatsapp'));
+alter table public.waitlist alter column email drop not null;
+do $$
+begin
+    if not exists (select 1 from pg_constraint
+                    where conname = 'waitlist_email_or_phone'
+                      and conrelid = 'public.waitlist'::regclass) then
+        alter table public.waitlist add constraint waitlist_email_or_phone
+            check (email is not null or phone is not null);
+    end if;
+end;
+$$;
 
 comment on table public.waitlist is
     'Lista de espera del teléfono AbueloOS ya preparado. Nadie paga nada hasta que esté listo.';
+comment on column public.waitlist.phone is
+    'Teléfono en formato internacional (+34600111222). Los móviles españoles de 9 cifras se guardan con +34.';
 comment on column public.waitlist.consent_version is
-    'Versión del texto de consentimiento que aceptó la persona (p. ej. v1-2026-12).';
+    'Versión del texto de consentimiento que aceptó la persona (p. ej. v2-2026-12).';
 
 create index if not exists waitlist_created_at_idx on public.waitlist (created_at desc);
 
@@ -54,14 +79,42 @@ alter table public.waitlist_admins enable row level security;
 revoke all on table public.waitlist        from public, anon, authenticated;
 revoke all on table public.waitlist_admins from public, anon, authenticated;
 
+-- Freno contra abusos. Cada intento guarda la hora y una huella de quien lo hace:
+-- sha256(sal secreta + IP). La IP no se guarda y la sal no sale nunca de la base de datos.
+-- Los intentos se borran solos a las 24 horas.
+create table if not exists public.waitlist_salt (
+    id   boolean primary key default true check (id),
+    salt text not null default md5(gen_random_uuid()::text || clock_timestamp()::text)
+);
+insert into public.waitlist_salt (id) values (true) on conflict do nothing;
+
+create table if not exists public.waitlist_attempts (
+    id     bigint generated always as identity primary key,
+    at     timestamptz not null default now(),
+    client text not null
+);
+create index if not exists waitlist_attempts_at_idx     on public.waitlist_attempts (at);
+create index if not exists waitlist_attempts_client_idx on public.waitlist_attempts (client, at);
+
+alter table public.waitlist_salt     enable row level security;
+alter table public.waitlist_attempts enable row level security;
+revoke all on table public.waitlist_salt     from public, anon, authenticated;
+revoke all on table public.waitlist_attempts from public, anon, authenticated;
+
 
 -- 2. Apuntarse -----------------------------------------------------------------
 -- Devuelve "ok", "invalid" o "busy".
--- "ok" también si el correo ya estaba apuntado: nunca se revela quién está en la lista.
+-- Hace falta un correo, un teléfono o los dos.
+-- "ok" también si el correo o el teléfono ya estaban apuntados: nunca se revela quién está en la lista.
+
+-- La primera versión no tenía teléfono: se quita para que no queden dos funciones con el mismo nombre.
+drop function if exists public.join_waitlist(text, text, text, text, text, text, boolean, text);
 
 create or replace function public.join_waitlist(
-    p_email       text,
-    p_name        text    default null,
+    p_email        text    default null,
+    p_phone        text    default null,
+    p_contact_pref text    default null,
+    p_name         text    default null,
     p_province    text    default null,
     p_for_whom    text    default null,
     p_has_android text    default null,
@@ -76,12 +129,18 @@ set search_path = ''
 as $$
 declare
     v_email    text;
+    v_phone    text;
+    v_pref     text;
     v_name     text;
     v_province text;
     v_for      text;
     v_android  text;
     v_source   text;
     v_recent   integer;
+    v_mine     integer;
+    v_hdrs     json;
+    v_ip       text;
+    v_client   text;
 begin
     -- Campo trampa relleno: es un robot. Decimos "ok" y no guardamos nada.
     if coalesce(btrim(p_website), '') <> '' then
@@ -89,7 +148,9 @@ begin
     end if;
 
     -- Cortes rápidos antes de trabajar con textos enormes.
-    if p_email is null or char_length(p_email) > 320
+    if char_length(coalesce(p_email, '')) > 320
+       or char_length(coalesce(p_phone, '')) > 40
+       or char_length(coalesce(p_contact_pref, '')) > 20
        or char_length(coalesce(p_name, '')) > 200
        or char_length(coalesce(p_province, '')) > 200
        or char_length(coalesce(p_source, '')) > 200
@@ -103,13 +164,84 @@ begin
         return 'invalid';
     end if;
 
-    -- Correo: sin espacios alrededor y en minúsculas.
-    v_email := lower(regexp_replace(p_email, '^[[:space:]]+|[[:space:]]+$', '', 'g'));
-    if char_length(v_email) > 254
+    -- Freno contra abusos, antes de mirar los datos:
+    --   * cada persona (huella de su IP): 10 intentos cada 10 minutos;
+    --   * entre todos: 600 intentos cada 10 minutos.
+    -- Se cuentan intentos, no altas: apuntarse de nuevo con un correo que ya está
+    -- cuenta igual que uno nuevo, así la respuesta nunca revela quién está en la lista.
+    -- Los intentos rechazados por el límite personal no cuentan para el de todos,
+    -- para que una sola persona no pueda bloquear la lista a los demás.
+    perform pg_advisory_xact_lock(482301);
+    delete from public.waitlist_attempts a where a.at < now() - interval '24 hours';
+
+    begin
+        v_hdrs := nullif(current_setting('request.headers', true), '')::json;
+    exception when others then
+        v_hdrs := null;
+    end;
+    -- cf-connecting-ip la pone el proxy de Supabase y no se puede falsear desde fuera.
+    v_ip := coalesce(nullif(btrim(v_hdrs ->> 'cf-connecting-ip'), ''),
+                     nullif(btrim(split_part(v_hdrs ->> 'x-forwarded-for', ',', 1)), ''),
+                     'desconocido');
+    select encode(sha256(convert_to(s.salt || '|' || v_ip, 'UTF8')), 'hex')
+      into v_client
+      from public.waitlist_salt s
+     where s.id;
+
+    select count(*) into v_mine
+      from public.waitlist_attempts a
+     where a.client = v_client and a.at > now() - interval '10 minutes';
+    if v_mine >= 10 then
+        return 'busy';
+    end if;
+
+    select count(*) into v_recent
+      from public.waitlist_attempts a
+     where a.at > now() - interval '10 minutes';
+    if v_recent >= 600 then
+        return 'busy';
+    end if;
+
+    insert into public.waitlist_attempts (client) values (v_client);
+
+    -- Correo (opcional): sin espacios alrededor y en minúsculas; vacío = sin correo.
+    v_email := nullif(lower(regexp_replace(coalesce(p_email, ''), '^[[:space:]]+|[[:space:]]+$', '', 'g')), '');
+    if v_email is not null and (
+          char_length(v_email) > 254
        or v_email !~ '^[a-z0-9._%+''-]{1,64}@([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$'
        or v_email ~ '\.\.'
        or v_email ~ '^\.'
-       or v_email ~ '\.@' then
+       or v_email ~ '\.@') then
+        return 'invalid';
+    end if;
+
+    -- Teléfono (opcional): fuera espacios, puntos, guiones, barras y paréntesis;
+    -- 00 delante = +; 9 cifras que empiezan por 6, 7, 8 o 9 = número español (+34).
+    -- Se guarda siempre en formato internacional: +34600111222.
+    v_phone := nullif(regexp_replace(coalesce(p_phone, ''), '[[:space:]()./-]', '', 'g'), '');
+    if v_phone is not null then
+        if v_phone ~ '^00' then
+            v_phone := '+' || substr(v_phone, 3);
+        end if;
+        if v_phone ~ '^[6789][0-9]{8}$' then
+            v_phone := '+34' || v_phone;
+        end if;
+        if v_phone !~ '^\+[1-9][0-9]{7,14}$'
+           or (v_phone ~ '^\+34' and v_phone !~ '^\+34[6789][0-9]{8}$') then
+            return 'invalid';
+        end if;
+    end if;
+
+    if v_email is null and v_phone is null then
+        return 'invalid';
+    end if;
+
+    -- Cómo prefiere que le contactemos (opcional), y que tenga sentido con lo que ha dejado.
+    v_pref := nullif(btrim(coalesce(p_contact_pref, '')), '');
+    if v_pref is not null and (
+          v_pref not in ('correo', 'llamada', 'whatsapp')
+       or (v_pref = 'correo' and v_email is null)
+       or (v_pref in ('llamada', 'whatsapp') and v_phone is null)) then
         return 'invalid';
     end if;
 
@@ -128,22 +260,13 @@ begin
         return 'invalid';
     end if;
 
-    -- Freno contra avalanchas: una apuntada cada vez, y "busy" si en los
-    -- últimos 10 minutos ya se han creado más de 60 filas.
-    perform pg_advisory_xact_lock(482301);
-    select count(*) into v_recent
-      from public.waitlist w
-     where w.created_at > now() - interval '10 minutes';
-    if v_recent > 60 then
-        return 'busy';
-    end if;
-
-    -- Una fila por correo. Si ya estaba, no se toca nada: así nadie puede
-    -- cambiar los datos de otra persona escribiendo su correo.
+    -- Una fila por correo y por teléfono. Si alguno ya estaba, no se toca nada:
+    -- así nadie puede cambiar los datos de otra persona escribiendo su correo o su número.
     insert into public.waitlist
-           (email, name, province, for_whom, has_android, source, consent_at, consent_version)
-    values (v_email, v_name, v_province, v_for, v_android, coalesce(v_source, 'directo'), now(), 'v1-2026-12')
-    on conflict (email) do nothing;
+           (email, phone, contact_pref, name, province, for_whom, has_android, source, consent_at, consent_version)
+    values (v_email, v_phone, v_pref, v_name, v_province, v_for, v_android, coalesce(v_source, 'directo'),
+            now(), 'v2-2026-12')
+    on conflict do nothing;
 
     return 'ok';
 end;
@@ -188,6 +311,8 @@ begin
                    'id',          w.id,
                    'created_at',  w.created_at,
                    'email',       w.email,
+                   'phone',       w.phone,
+                   'contact_pref', w.contact_pref,
                    'name',        w.name,
                    'province',    w.province,
                    'for_whom',    w.for_whom,
@@ -222,13 +347,13 @@ $$;
 -- 4. Permisos de las funciones -------------------------------------------------
 -- Por defecto Supabase deja ejecutar todo a todos: lo cerramos y abrimos solo lo justo.
 
-revoke all on function public.join_waitlist(text, text, text, text, text, text, boolean, text)
+revoke all on function public.join_waitlist(text, text, text, text, text, text, text, text, boolean, text)
     from public, anon, authenticated;
 revoke all on function public.waitlist_is_admin()         from public, anon, authenticated;
 revoke all on function public.waitlist_admin_list()       from public, anon, authenticated;
 revoke all on function public.waitlist_admin_delete(uuid) from public, anon, authenticated;
 
-grant execute on function public.join_waitlist(text, text, text, text, text, text, boolean, text)
+grant execute on function public.join_waitlist(text, text, text, text, text, text, text, text, boolean, text)
     to anon, authenticated;
 grant execute on function public.waitlist_admin_list()       to authenticated;
 grant execute on function public.waitlist_admin_delete(uuid) to authenticated;

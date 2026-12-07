@@ -87,11 +87,12 @@ p { margin: 0 0 1rem; }
 .form { display: block; }
 .field { margin: 0 0 1.2rem; border: 0; padding: 0; }
 .field > label, .field legend { display: block; font-weight: 800; margin-bottom: .35rem; padding: 0; }
+.field-hint { margin: .35rem 0 0; }
 .req, .opt { font-weight: 600; color: var(--ink-2); font-size: .9rem; }
-input[type=email], input[type=text], select {
+input[type=email], input[type=text], input[type=tel], select {
   width: 100%; font: inherit; font-size: 1.05rem; min-height: 52px; padding: .6rem .9rem;
   border: 2px solid #b8c2cf; border-radius: 14px; background: #fff; color: var(--ink); }
-input[type=email]:focus, input[type=text]:focus, select:focus { border-color: var(--focus); }
+input[type=email]:focus, input[type=text]:focus, input[type=tel]:focus, select:focus { border-color: var(--focus); }
 .choice { display: flex; gap: .6rem; align-items: flex-start; font-weight: 600; margin: .35rem 0; cursor: pointer; }
 .choice input { width: 22px; height: 22px; margin-top: .2rem; flex: 0 0 auto; accent-color: var(--green); }
 .consent .choice { font-weight: 500; font-size: .98rem; }
