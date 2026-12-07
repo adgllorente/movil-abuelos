@@ -1,7 +1,17 @@
-# AbueloOS
+<p align="center">
+  <img src="docs/banner.png" alt="AbueloOS: un móvil que tus abuelos sí saben usar. Android para ellos, iPhone o Android para la familia. Gratis y open source." width="100%">
+</p>
 
-**Un móvil Android que tus abuelos sí saben usar, y una app (iPhone o Android) para que la familia lo cuide desde casa.**
-Todo el código es open source (licencia MIT).
+<p align="center">
+  <a href="https://github.com/htsecurity/movil-abuelos/releases/latest"><img alt="Última versión" src="https://img.shields.io/github/v/release/htsecurity/movil-abuelos?label=versi%C3%B3n&style=for-the-badge&color=1D4ED8&labelColor=0F172A"></a>
+  <a href="LICENSE"><img alt="Licencia MIT" src="https://img.shields.io/badge/licencia-MIT-15803D?style=for-the-badge&labelColor=0F172A"></a>
+  <a href="#compilar"><img alt="Su móvil: Android 9 o superior" src="https://img.shields.io/badge/su%20m%C3%B3vil-Android%209%2B-15803D?style=for-the-badge&logo=android&logoColor=white&labelColor=0F172A"></a>
+  <a href="#compilar"><img alt="La familia: iPhone con iOS 17 o Android 8" src="https://img.shields.io/badge/la%20familia-iPhone%20o%20Android-0369A1?style=for-the-badge&logo=apple&logoColor=white&labelColor=0F172A"></a>
+</p>
+
+https://github.com/user-attachments/assets/61989242-3f39-4851-b9c4-7b840c153cc2
+
+<sub>1 minuto enseñando cómo funciona, con capturas reales y datos de ejemplo. Música original. Si no se reproduce: [descargar el vídeo](docs/abueloos-promo.mp4).</sub>
 
 AbueloOS convierte un Android normal en un teléfono sencillo para personas mayores:
 botones enormes con dibujos, las caras de la familia arriba, y nada que se pueda romper o desconfigurar.
@@ -9,10 +19,6 @@ AbueloOS Familia (iPhone o Android) deja a hijos y nietos ver cómo está y camb
 
 > *English:* AbueloOS turns a stock Android phone into a big-button, can't-break-it phone for elderly
 > people, plus a family app (iPhone or Android) to check on it and change its settings remotely. MIT licensed.
-
-https://github.com/user-attachments/assets/da38e0ff-d569-43bd-a2aa-021b41d515a7
-
-<sub>48 s enseñando cómo funciona, todo con datos de ejemplo. Si no se reproduce: [descargar el vídeo](docs/abueloos-promo.mp4).</sub>
 
 ![AbueloOS en Android y AbueloOS Familia en iPhone](docs/capturas.jpg)
 
