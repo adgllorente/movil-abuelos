@@ -506,7 +506,7 @@ final class FamilyStore: ObservableObject {
         case .local:
             showToast("\(what) en este iPhone. Aún no llega al móvil de \(elder): falta conectar la nube.", kind: .info)
         case .sent:
-            showToast("\(what). El móvil de \(elder) lo recoge en unos \(Self.phoneSyncMinutes) minutos.", kind: .success)
+            showToast("\(what). Enviado al móvil de \(elder) (al instante si tiene la pantalla encendida).", kind: .success)
         case .failed(let why):
             showToast("\(what) en este iPhone, pero la nube no lo aceptó: \(why)", kind: .warning)
         }
@@ -593,6 +593,10 @@ final class FamilyStore: ObservableObject {
         let (teleData, status, error) = await rawRequest("GET", "elder_telemetry?elder_id=in.(\(ids))", body: nil)
         if let error { cloud = .failed(error); return }
         guard (200..<300).contains(status) else { cloud = .failed("HTTP \(status) al leer el estado."); return }
+        // Live cloud answered: drop local demo/sample rows so they never mix with real family data.
+        contacts.removeAll(where: \.isSample)
+        reminders.removeAll(where: \.isSample)
+        geofences.removeAll(where: \.isSample)
         for row in Self.rows(teleData) {
             guard let eid = row["elder_id"] as? String,
                   let i = elders.firstIndex(where: { $0.id == eid }) else { continue }
@@ -653,17 +657,25 @@ final class FamilyStore: ObservableObject {
         let (conData, _, _) = await rawRequest("GET", "elder_contacts?elder_id=in.(\(ids))&order=sort_order.asc", body: nil)
         for row in Self.rows(conData) {
             guard let cid = row["id"] as? String, !isPendingDelete("elder_contacts", cid),
-                  !contacts.contains(where: { $0.id == cid }),
                   let eid = row["elder_id"] as? String else { continue }
-            // e.g. a contact saved on the phone itself
-            contacts.append(ElderContact(
-                id: cid, elderId: eid,
-                name: row["name"] as? String ?? "Contacto",
-                relation: row["relation"] as? String ?? "Familia",
-                phone: row["phone"] as? String ?? "",
-                isSpeedDial: row["is_speed_dial"] as? Bool ?? false,
-                autoAnswer: row["auto_answer"] as? Bool ?? false,
-                sortOrder: row["sort_order"] as? Int ?? 99))
+            if let i = contacts.firstIndex(where: { $0.id == cid }) {
+                contacts[i].name = row["name"] as? String ?? contacts[i].name
+                contacts[i].relation = row["relation"] as? String ?? contacts[i].relation
+                contacts[i].phone = row["phone"] as? String ?? contacts[i].phone
+                contacts[i].isSpeedDial = row["is_speed_dial"] as? Bool ?? contacts[i].isSpeedDial
+                contacts[i].autoAnswer = row["auto_answer"] as? Bool ?? contacts[i].autoAnswer
+                contacts[i].sortOrder = row["sort_order"] as? Int ?? contacts[i].sortOrder
+            } else {
+                // e.g. a contact saved on the phone itself
+                contacts.append(ElderContact(
+                    id: cid, elderId: eid,
+                    name: row["name"] as? String ?? "Contacto",
+                    relation: row["relation"] as? String ?? "Familia",
+                    phone: row["phone"] as? String ?? "",
+                    isSpeedDial: row["is_speed_dial"] as? Bool ?? false,
+                    autoAnswer: row["auto_answer"] as? Bool ?? false,
+                    sortOrder: row["sort_order"] as? Int ?? 99))
+            }
         }
 
         let (geoData, _, _) = await rawRequest("GET", "elder_geofences?elder_id=in.(\(ids))", body: nil)

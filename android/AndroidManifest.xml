@@ -172,6 +172,7 @@
         <activity
             android:name=".FamilyActivity"
             android:exported="false"
+            android:showWhenLocked="true"
             android:excludeFromRecents="true"
             android:screenOrientation="portrait"
             android:label="@string/family_title" />

@@ -169,6 +169,16 @@ public final class AbueloStore {
         prefs(c).edit().putLong("quiet_until_ms", until).apply();
     }
 
+    /** True while a family technician unlocked the phone via the 4-second clock hold (auto-relocks after timeout). */
+    public static boolean isMaintenanceModeActive(Context c) {
+        return System.currentTimeMillis() < prefs(c).getLong("maintenance_until_ms", 0L);
+    }
+
+    public static void setMaintenanceMinutes(Context c, int minutes) {
+        long until = minutes <= 0 ? 0L : (System.currentTimeMillis() + minutes * 60_000L);
+        prefs(c).edit().putLong("maintenance_until_ms", until).apply();
+    }
+
     public static void setInChurchGeofence(Context c, boolean inside, String placeName) {
         prefs(c).edit()
                 .putBoolean("in_church_geofence", inside)

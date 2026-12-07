@@ -1,6 +1,8 @@
 package org.abueloos.os;
 
 import android.app.Activity;
+import android.app.ActivityManager;
+import android.app.KeyguardManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -34,14 +36,16 @@ public class FamilyActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        AbueloDeviceAdminReceiver.setFamilyMaintenanceMode(this, true);
         render();
     }
 
-    @Override
-    protected void onDestroy() {
+    private void lockAndExitForElder() {
         AbueloDeviceAdminReceiver.setFamilyMaintenanceMode(this, false);
-        super.onDestroy();
+        toast("🔒 Móvil blindado para " + AbueloStore.elderName(this));
+        Intent home = new Intent(this, HomeActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        startActivity(home);
+        finish();
     }
 
     private void render() {
@@ -55,12 +59,25 @@ public class FamilyActivity extends Activity {
 
         col.addView(Ui.text(this, "Panel técnico AbueloOS", 26, R.color.ink, Ui.WEIGHT_HEAVY));
         boolean isOwner = AbueloDeviceAdminReceiver.isDeviceOwner(this);
+        boolean maint = AbueloStore.isMaintenanceModeActive(this);
         String ownerBadge = isOwner
-                ? "🔒 Device Owner ACTIVO · Perfil: " + AbueloStore.elderName(this)
+                ? ((maint ? "🔧 Modo Técnico abierto 15 min" : "🔒 Quiosco Blindado ACTIVO")
+                    + " · Perfil: " + AbueloStore.elderName(this))
                 : "⚠️ Modo estándar (sin Device Owner) · Perfil: " + AbueloStore.elderName(this);
         TextView badge = Ui.text(this, ownerBadge, 17, R.color.accent, Ui.WEIGHT_BOLD);
-        badge.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 14));
+        badge.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 12));
         col.addView(badge);
+
+        TextView lockNowBtn = Ui.text(this, "🔒  VOLVER AL INICIO BLINDADO",
+                18, R.color.on_green, Ui.WEIGHT_HEAVY);
+        int lpad = Ui.dp(this, 16);
+        lockNowBtn.setPadding(lpad, lpad, lpad, lpad);
+        lockNowBtn.setGravity(Gravity.CENTER);
+        Ui.styleColoredCard(lockNowBtn, R.color.call_green, R.color.call_green_dark, 18f, this::lockAndExitForElder);
+        LinearLayout.LayoutParams lockLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lockLp.bottomMargin = Ui.dp(this, 16);
+        col.addView(lockNowBtn, lockLp);
 
         // Quick 1-Tap Profile Presets for the 4 Grandparents!
         col.addView(Ui.text(this, "1. Asignar este móvil a un abuelo:", 19, R.color.ink, Ui.WEIGHT_HEAVY));
@@ -203,6 +220,38 @@ public class FamilyActivity extends Activity {
     }
 
     private void open(Intent i) {
+        AbueloDeviceAdminReceiver.setFamilyMaintenanceMode(this, true);
+        try {
+            ActivityManager am = getSystemService(ActivityManager.class);
+            if (am != null && am.getLockTaskModeState() != ActivityManager.LOCK_TASK_MODE_NONE) {
+                stopLockTask();
+            }
+        } catch (RuntimeException ignored) {}
+
+        KeyguardManager km = getSystemService(KeyguardManager.class);
+        if (km != null && km.isKeyguardLocked()) {
+            km.requestDismissKeyguard(this, new KeyguardManager.KeyguardDismissCallback() {
+                @Override
+                public void onDismissSucceeded() {
+                    launchExternalNow(i);
+                }
+                @Override
+                public void onDismissCancelled() {
+                    AbueloDeviceAdminReceiver.setFamilyMaintenanceMode(FamilyActivity.this, false);
+                    render();
+                }
+                @Override
+                public void onDismissError() {
+                    AbueloDeviceAdminReceiver.setFamilyMaintenanceMode(FamilyActivity.this, false);
+                    render();
+                }
+            });
+            return;
+        }
+        launchExternalNow(i);
+    }
+
+    private void launchExternalNow(Intent i) {
         try {
             startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } catch (ActivityNotFoundException | SecurityException e) {

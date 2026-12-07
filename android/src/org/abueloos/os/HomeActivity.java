@@ -1,6 +1,8 @@
 package org.abueloos.os;
 
 import android.app.Activity;
+import android.app.ActivityManager;
+import android.app.KeyguardManager;
 import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -44,15 +46,25 @@ public class HomeActivity extends Activity {
     private static final long LAUNCH_DEBOUNCE_MS = 900L;
     private static final long FAMILY_HOLD_MS = 4000L;
     private static final long MESSAGE_MS = 4500L;
+    private static final long LIVE_SYNC_MS = 10_000L;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable openFamily = this::openFamily;
     private final Runnable hideMessage = () -> this.message.setVisibility(View.GONE);
+    private final Runnable ensureLocked = this::syncKioskLockState;
+    private final Runnable liveSyncTick = new Runnable() {
+        @Override
+        public void run() {
+            AbueloCoreService.requestSyncNow(HomeActivity.this);
+            handler.postDelayed(this, LIVE_SYNC_MS);
+        }
+    };
 
     private FrameLayout root;
     private LinearLayout mainColumn;
     private LinearLayout dynamicArea;
     private Header header;
+    private TextView maintenanceBanner;
     private TextView fastingBanner;
     private TextView message;
     private View splash;
@@ -88,6 +100,10 @@ public class HomeActivity extends Activity {
                 () -> handler.postDelayed(openFamily, FAMILY_HOLD_MS),
                 () -> handler.removeCallbacks(openFamily));
         mainColumn.addView(header.view, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        maintenanceBanner = buildMaintenanceBanner();
+        mainColumn.addView(maintenanceBanner, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         fastingBanner = buildFastingBanner();
@@ -128,6 +144,8 @@ public class HomeActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        syncKioskLockState();
+        handler.postDelayed(ensureLocked, 450L);
         rebuildContent();
         IntentFilter f = new IntentFilter();
         f.addAction(Intent.ACTION_TIME_TICK);
@@ -140,6 +158,16 @@ public class HomeActivity extends Activity {
                 : registerReceiver(systemEvents, f);
         header.refreshBattery(batt);
         header.refreshClock();
+        handler.removeCallbacks(liveSyncTick);
+        handler.postDelayed(liveSyncTick, 1500L);
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            syncKioskLockState();
+        }
     }
 
     @Override
@@ -149,6 +177,55 @@ public class HomeActivity extends Activity {
             unregisterReceiver(systemEvents);
         } catch (RuntimeException ignored) {}
         handler.removeCallbacks(openFamily);
+        handler.removeCallbacks(ensureLocked);
+        handler.removeCallbacks(liveSyncTick);
+    }
+
+    private TextView buildMaintenanceBanner() {
+        TextView b = Ui.text(this, "🔧 MODO FAMILIAR ABIERTO · TOCAR AQUÍ PARA BLINDAR",
+                17, R.color.on_green, Ui.WEIGHT_HEAVY);
+        int p = Ui.dp(this, 10);
+        b.setPadding(p, p, p, p);
+        b.setGravity(Gravity.CENTER);
+        b.setVisibility(View.GONE);
+        Ui.styleColoredCard(b, R.color.call_green, R.color.call_green_dark, 0f, () -> {
+            AbueloDeviceAdminReceiver.setFamilyMaintenanceMode(this, false);
+            syncKioskLockState();
+            showMessage("🔒 Móvil blindado para " + AbueloStore.elderName(this));
+        });
+        return b;
+    }
+
+    private void syncKioskLockState() {
+        KeyguardManager km = getSystemService(KeyguardManager.class);
+        if (AbueloStore.isMaintenanceModeActive(this) && km != null && km.isKeyguardLocked()) {
+            // If screen locked while maintenance was open, auto-relock so elder never hits PIN screen.
+            AbueloStore.setMaintenanceMinutes(this, 0);
+        }
+        AbueloDeviceAdminReceiver.enforceKioskShield(this);
+        boolean maintenance = AbueloStore.isMaintenanceModeActive(this);
+        boolean isOwner = AbueloDeviceAdminReceiver.isDeviceOwner(this);
+        if (maintenanceBanner != null) {
+            maintenanceBanner.setVisibility(isOwner && maintenance ? View.VISIBLE : View.GONE);
+        }
+        if (!isOwner) return;
+        ActivityManager am = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
+        int state = am == null ? ActivityManager.LOCK_TASK_MODE_NONE : am.getLockTaskModeState();
+        if (maintenance) {
+            if (state != ActivityManager.LOCK_TASK_MODE_NONE) {
+                try {
+                    stopLockTask();
+                } catch (RuntimeException ignored) {}
+            }
+        } else {
+            if (state == ActivityManager.LOCK_TASK_MODE_NONE) {
+                try {
+                    startLockTask();
+                } catch (RuntimeException e) {
+                    Log.w(TAG, "startLockTask deferred", e);
+                }
+            }
+        }
     }
 
     private TextView buildFastingBanner() {

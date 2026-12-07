@@ -4,7 +4,9 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.Matrix;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.SurfaceTexture;
 import android.hardware.camera2.CameraAccessException;
 import android.hardware.camera2.CameraCaptureSession;
@@ -108,10 +110,13 @@ public final class SimpleCameraActivity extends Activity {
         textureView.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
             @Override
             public void onSurfaceTextureAvailable(SurfaceTexture surface, int width, int height) {
+                configureTransform(width, height);
                 openRearCamera();
             }
             @Override
-            public void onSurfaceTextureSizeChanged(SurfaceTexture surface, int width, int height) {}
+            public void onSurfaceTextureSizeChanged(SurfaceTexture surface, int width, int height) {
+                configureTransform(width, height);
+            }
             @Override
             public boolean onSurfaceTextureDestroyed(SurfaceTexture surface) {
                 closeCamera();
@@ -120,6 +125,25 @@ public final class SimpleCameraActivity extends Activity {
             @Override
             public void onSurfaceTextureUpdated(SurfaceTexture surface) {}
         });
+    }
+
+    /** Center-crops the 4:3 (960x1280 portrait) camera stream so text/faces never look stretched. */
+    private void configureTransform(int viewWidth, int viewHeight) {
+        if (textureView == null || viewWidth <= 0 || viewHeight <= 0) return;
+        float previewW = 960f;
+        float previewH = 1280f;
+        float viewRatio = (float) viewWidth / (float) viewHeight;
+        float previewRatio = previewW / previewH;
+        float scaleX = 1f;
+        float scaleY = 1f;
+        if (viewRatio > previewRatio) {
+            scaleY = viewRatio / previewRatio;
+        } else {
+            scaleX = previewRatio / viewRatio;
+        }
+        Matrix matrix = new Matrix();
+        matrix.setScale(scaleX, scaleY, viewWidth / 2f, viewHeight / 2f);
+        textureView.setTransform(matrix);
     }
 
     @Override

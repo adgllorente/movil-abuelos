@@ -48,6 +48,35 @@ public final class AbueloDeviceAdminReceiver extends DeviceAdminReceiver {
             UserManager.DISALLOW_AIRPLANE_MODE
     };
 
+    /**
+     * Strictly whitelisted packages allowed inside LockTask kiosk mode.
+     * Excludes OEM launchers (RecentsActivity), Android Settings, Play Store & Google Assistant
+     * so the elder can NEVER accidentally escape AbueloOS via bottom nav buttons or notifications.
+     */
+    private static final String[] LOCK_TASK_PACKAGES = {
+            "org.abueloos.os",
+            "com.whatsapp",
+            "com.whatsapp.w4b",
+            "es.lacaixa.mobile.android.newwapicon",
+            "com.bbva.bbvacontigo",
+            "es.bancosantander.apps",
+            "com.kutxabank.android",
+            "com.ing.mobile",
+            "com.android.phone",
+            "com.android.server.telecom",
+            "com.google.android.dialer",
+            "com.android.dialer",
+            "com.android.incallui",
+            "com.google.android.apps.safetyhub",
+            "com.google.android.permissioncontroller",
+            "com.android.permissioncontroller",
+            "com.google.android.documentsui",
+            "com.android.documentsui",
+            "com.google.android.providers.media.module",
+            "com.android.providers.media.module",
+            "com.google.android.tts"
+    };
+
     public static ComponentName component(Context c) {
         return new ComponentName(c.getApplicationContext(), AbueloDeviceAdminReceiver.class);
     }
@@ -168,24 +197,65 @@ public final class AbueloDeviceAdminReceiver extends DeviceAdminReceiver {
             homeFilter.addCategory(Intent.CATEGORY_DEFAULT);
             dpm.addPersistentPreferredActivity(admin, homeFilter, new ComponentName(c, HomeActivity.class));
 
+            // 8. Disable Assistant / Circle-to-Search long-press escapes if allowed by OS
+            String[] disabledGestures = {
+                    "assist_long_press_home_enabled",
+                    "assist_touch_gesture_enabled",
+                    "search_press_hold_nav_handle_enabled"
+            };
+            for (String key : disabledGestures) {
+                try {
+                    dpm.setSecureSetting(admin, key, "0");
+                } catch (RuntimeException ignored) {}
+            }
+
+            // 9. Enforce LockTask Kiosk Shield (hides '|||' Recents button & blocks Notification Shade)
+            enforceKioskShield(c);
+
             Log.i(TAG, "Device Owner policies enforced cleanly");
         } catch (RuntimeException e) {
             Log.w(TAG, "Failed applying some Device Owner policies", e);
         }
     }
 
-    /** Temporarily unlocks Settings / App Installs when family opens FamilyActivity, or releases Device Owner. */
-    public static void setFamilyMaintenanceMode(Context c, boolean unlocked) {
+    /**
+     * Synchronizes LockTask kiosk features + StatusBar curtain block according to whether
+     * a family member currently opened the 15-minute technician maintenance window.
+     */
+    public static void enforceKioskShield(Context c) {
         DevicePolicyManager dpm = (DevicePolicyManager) c.getSystemService(Context.DEVICE_POLICY_SERVICE);
         if (dpm == null || !dpm.isDeviceOwnerApp(c.getPackageName())) return;
         ComponentName admin = component(c);
-        if (unlocked) {
-            dpm.clearUserRestriction(admin, UserManager.DISALLOW_INSTALL_APPS);
-            dpm.clearUserRestriction(admin, UserManager.DISALLOW_UNINSTALL_APPS);
-        } else {
-            dpm.addUserRestriction(admin, UserManager.DISALLOW_INSTALL_APPS);
-            dpm.addUserRestriction(admin, UserManager.DISALLOW_UNINSTALL_APPS);
+        boolean maintenance = AbueloStore.isMaintenanceModeActive(c);
+        try {
+            if (maintenance) {
+                dpm.setLockTaskPackages(admin, new String[0]);
+                try {
+                    dpm.setStatusBarDisabled(admin, false);
+                } catch (RuntimeException ignored) {}
+                dpm.clearUserRestriction(admin, UserManager.DISALLOW_INSTALL_APPS);
+                dpm.clearUserRestriction(admin, UserManager.DISALLOW_UNINSTALL_APPS);
+            } else {
+                dpm.setLockTaskPackages(admin, LOCK_TASK_PACKAGES);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    // Keep ONLY Home ('O') and Power menu; omit OVERVIEW ('|||'), NOTIFICATIONS & KEYGUARD!
+                    dpm.setLockTaskFeatures(admin,
+                            DevicePolicyManager.LOCK_TASK_FEATURE_HOME
+                                    | DevicePolicyManager.LOCK_TASK_FEATURE_GLOBAL_ACTIONS);
+                }
+                try {
+                    dpm.setStatusBarDisabled(admin, true);
+                } catch (RuntimeException ignored) {}
+            }
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Could not update kiosk shield", e);
         }
+    }
+
+    /** Opens or closes the 15-minute family technician window (allows Android Settings & app setup). */
+    public static void setFamilyMaintenanceMode(Context c, boolean unlocked) {
+        AbueloStore.setMaintenanceMinutes(c, unlocked ? 15 : 0);
+        enforceKioskShield(c);
     }
 
     /** Emergency clean exit from Device Owner without wiping the grandparent's phone. */
@@ -198,8 +268,12 @@ public final class AbueloDeviceAdminReceiver extends DeviceAdminReceiver {
             for (String r : SAFE_RESTRICTIONS) {
                 dpm.clearUserRestriction(admin, r);
             }
+            dpm.clearUserRestriction(admin, UserManager.DISALLOW_INSTALL_APPS);
+            dpm.clearUserRestriction(admin, UserManager.DISALLOW_UNINSTALL_APPS);
             dpm.clearPackagePersistentPreferredActivities(admin, c.getPackageName());
             try {
+                dpm.setStatusBarDisabled(admin, false);
+                dpm.setLockTaskPackages(admin, new String[0]);
                 dpm.setKeyguardDisabled(admin, false);
                 dpm.setApplicationHidden(admin, "com.android.stk", false);
             } catch (RuntimeException ignored) {}

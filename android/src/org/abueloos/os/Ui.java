@@ -39,7 +39,7 @@ public final class Ui {
     public static final int WEIGHT_BOLD = 700;
     public static final int WEIGHT_HEAVY = 800;
 
-    private static final long RAKU_MIN_PRESS_MS = 95L;
+    private static final long RAKU_MIN_PRESS_MS = 55L;
 
     private Ui() {}
 
