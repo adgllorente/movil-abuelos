@@ -40,6 +40,18 @@ AbueloOS Familia (iPhone) deja a hijos y nietos ver cómo está y cambiarle cosa
 
 Los cambios hechos en el iPhone llegan a su móvil en el siguiente sincronizado (cada 3 minutos).
 
+## ¿No sabes programar?
+
+Puedes configurarlo con ayuda de [freevibe](https://github.com/htsecurity/freevibe), un agente de IA para la terminal
+que funciona con modelos gratis, sin cuenta, sin clave y sin tarjeta. Ábrelo en la carpeta de este proyecto y pídele, por ejemplo,
+«ayúdame a compilar AbueloOS y preparar el móvil de mi abuela». Por defecto te pide permiso antes de cambiar archivos o ejecutar comandos.
+
+freevibe todavía está en desarrollo y le falta mucho trabajo. La idea es que programar con IA sea accesible para todo el mundo,
+así que cualquier feedback es bienvenido: en sus [issues](https://github.com/htsecurity/freevibe/issues) o en los de este proyecto.
+
+> *English:* not a developer? [freevibe](https://github.com/htsecurity/freevibe) is a free AI coding agent for the terminal
+> that can walk you through the setup. It is still early and needs a lot of work; feedback is very welcome.
+
 ## Estructura
 
 | Carpeta | Qué hay |
