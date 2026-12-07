@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; connect-src https://*.supabase.co; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>AbueloOS · Un móvil que tus abuelos sí saben usar</title>
+<meta name="description" content="AbueloOS convierte cualquier Android en un móvil sencillo para personas mayores, y la familia lo cuida desde su iPhone o Android. Gratis y open source. Apúntate a la lista de espera del móvil ya preparado.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="AbueloOS · Un móvil que tus abuelos sí saben usar">
+<meta property="og:description" content="Android para ellos. iPhone o Android para la familia. Gratis y open source.">
+<meta property="og:url" content="https://htsecurity.github.io/movil-abuelos/">
+<meta property="og:image" content="https://htsecurity.github.io/movil-abuelos/banner.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="assets/site.css">
+<script src="config.js" defer></script>
+<script src="assets/waitlist.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Saltar al contenido</a>
+
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="./">AbueloOS</a>
+    <nav aria-label="Principal">
+      <a href="#moviles">Móviles</a>
+      <a href="#formas">Cómo tenerlo</a>
+      <a class="nav-cta" href="#lista">Lista de espera</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+
+  <section class="hero">
+    <div class="hero-text">
+      <h1>Un móvil que tus abuelos <span class="nowrap">sí saben usar.</span></h1>
+      <p class="lead">AbueloOS convierte cualquier Android en un teléfono sencillo: botones gigantes con dibujos,
+        las caras de la familia arriba y nada que se pueda desconfigurar.</p>
+      <p class="lead strong">Android para ellos. iPhone o Android para la familia.</p>
+      <p class="pill-row"><span class="pill">Gratis y open source</span></p>
+      <p class="actions">
+        <a class="btn btn-primary" href="#lista">Lo quiero ya preparado</a>
+        <a class="btn btn-ghost" data-repo href="https://github.com/htsecurity/movil-abuelos">Hacerlo yo, gratis</a>
+      </p>
+    </div>
+    <figure class="hero-video">
+      <video controls playsinline preload="metadata" poster="banner.png" width="1080" height="1350">
+        <source src="abueloos-promo.mp4" type="video/mp4">
+        <a href="abueloos-promo.mp4">Descargar el vídeo</a>
+      </video>
+      <figcaption>Cómo funciona, en 1 minuto. Todo con datos de ejemplo.</figcaption>
+    </figure>
+  </section>
+
+  <section class="band" aria-labelledby="que-title">
+    <div class="wrap">
+      <h2 id="que-title">Qué es</h2>
+      <div class="grid-2">
+        <div>
+          <p><strong>En su móvil:</strong> las caras de la familia para llamar con un toque, WhatsApp, avisos de
+            medicinas en voz alta, la radio, una cámara con lupa y linterna, y silencio automático en misa o en el médico.
+            No puede cambiar el idioma, poner el modo avión, borrar apps ni resetearlo sin querer.</p>
+          <p><strong>En el tuyo:</strong> ves su batería, si ya se ha levantado y dónde está (si lo permite), y le cambias
+            contactos, medicinas y botones a distancia. Le llega solo en unos minutos.</p>
+        </div>
+        <img src="capturas.jpg" alt="Pantallas de AbueloOS en el móvil del abuelo y de la app de la familia, con datos de ejemplo" loading="lazy" width="2130" height="860">
+      </div>
+    </div>
+  </section>
+
+  <section id="moviles" class="wrap" aria-labelledby="moviles-title">
+    <h2 id="moviles-title">¿En qué móviles funciona?</h2>
+    <div class="grid-2 cards">
+      <div class="card">
+        <h3>Su móvil</h3>
+        <p><strong>Cualquier Android 9 o superior</strong>, de cualquier marca: Xiaomi, Samsung, Motorola, Oppo…</p>
+        <p class="muted">Para prepararlo hay que resetearlo de fábrica y dejarlo sin cuenta de Google.
+          No funciona en iPhone.</p>
+      </div>
+      <div class="card">
+        <h3>El de la familia</h3>
+        <p><strong>iPhone con iOS 17 o superior</strong>, o <strong>Android 8 o superior</strong>.</p>
+        <p class="muted">Se conecta a su móvil por internet. Podéis usarlo varios hermanos a la vez.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="formas" class="wrap" aria-labelledby="formas-title">
+    <h2 id="formas-title">Dos formas de tenerlo</h2>
+    <div class="grid-2 cards">
+      <div class="card">
+        <h3>1. Hazlo tú, gratis</h3>
+        <p>Todo el código es abierto. Con un ordenador y un cable USB preparas su móvil siguiendo los pasos del repositorio.</p>
+        <ul class="links">
+          <li><a data-repo-path="#preparar-el-móvil" href="https://github.com/htsecurity/movil-abuelos#preparar-el-móvil">Cómo preparar su móvil</a></li>
+          <li><a data-repo-path="#conectar-la-nube" href="https://github.com/htsecurity/movil-abuelos#conectar-la-nube">Cómo conectarlo con la app de la familia</a></li>
+          <li><a data-repo-path="/issues/new" href="https://github.com/htsecurity/movil-abuelos/issues/new">¿Te atascas? Abre un issue en GitHub y te ayudamos</a></li>
+        </ul>
+        <p class="muted">¿No sabes programar? <a href="https://github.com/htsecurity/freevibe">freevibe</a> es un asistente de IA gratis
+          que te guía paso a paso.</p>
+      </div>
+      <div class="card card-accent">
+        <h3>2. Lo quiero ya preparado</h3>
+        <p>Te mandamos el móvil listo para dárselo, con las caras de tu familia y sus medicinas.</p>
+        <p><strong>No pagas nada ahora.</strong> Cuando esté listo te escribimos con el precio y decides si lo quieres.</p>
+        <p><a class="btn btn-primary" href="#lista">Apuntarme a la lista</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="lista" class="band" aria-labelledby="lista-title">
+    <div class="wrap narrow">
+      <h2 id="lista-title">Lista de espera del móvil ya preparado</h2>
+      <p>Déjanos tu correo y te escribimos cuando esté listo. <strong>No pagas nada ahora</strong> y no te comprometes a nada.</p>
+
+      <p id="wl-closed" class="notice" hidden>La lista de espera abre muy pronto. Mientras tanto, puedes
+        <a data-repo href="https://github.com/htsecurity/movil-abuelos">prepararlo tú gratis</a> o escribirnos en los
+        <a data-repo-path="/issues" href="https://github.com/htsecurity/movil-abuelos/issues">issues de GitHub</a>.</p>
+
+      <form id="wl-form" class="card form" novalidate>
+        <div class="field">
+          <label for="wl-email">Tu correo <span class="req">(obligatorio)</span></label>
+          <input id="wl-email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" required>
+        </div>
+        <div class="field">
+          <label for="wl-name">Tu nombre <span class="opt">(opcional)</span></label>
+          <input id="wl-name" name="name" type="text" autocomplete="given-name" maxlength="80">
+        </div>
+        <div class="field">
+          <label for="wl-province">Provincia <span class="opt">(opcional)</span></label>
+          <select id="wl-province" name="province">
+            <option value="">Elige una</option>
+          </select>
+        </div>
+        <fieldset class="field">
+          <legend>¿Para quién es? <span class="opt">(opcional)</span></legend>
+          <label class="choice"><input type="radio" name="for_whom" value="abuela_abuelo"> Mi abuela o mi abuelo</label>
+          <label class="choice"><input type="radio" name="for_whom" value="madre_padre"> Mi madre o mi padre</label>
+          <label class="choice"><input type="radio" name="for_whom" value="otra_persona"> Otra persona</label>
+        </fieldset>
+        <fieldset class="field">
+          <legend>¿Ya tiene un Android? <span class="opt">(opcional)</span></legend>
+          <label class="choice"><input type="radio" name="has_android" value="usa_el_suyo"> Sí, preferiría usar el suyo</label>
+          <label class="choice"><input type="radio" name="has_android" value="quiere_uno_nuevo"> No, quiero un móvil nuevo</label>
+          <label class="choice"><input type="radio" name="has_android" value="no_lo_se"> No lo sé</label>
+        </fieldset>
+        <div class="hp" aria-hidden="true">
+          <label for="wl-website">No rellenes este campo</label>
+          <input id="wl-website" name="website" type="text" tabindex="-1" autocomplete="off">
+        </div>
+        <div class="field consent">
+          <label class="choice">
+            <input id="wl-consent" name="consent" type="checkbox" required>
+            Acepto que AbueloOS guarde mi correo y estos datos solo para escribirme cuando el móvil esté listo.
+            He leído el <a href="privacidad.html">aviso de privacidad</a>.
+          </label>
+        </div>
+        <p><button id="wl-submit" class="btn btn-primary btn-big" type="submit">Apuntarme</button></p>
+        <p id="wl-status" class="status" role="status" aria-live="polite"></p>
+        <p class="muted small">Puedes borrarte cuando quieras escribiendo a <a class="contact-link" href="privacidad.html#contacto">nuestro correo</a>.</p>
+      </form>
+    </div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p><strong>AbueloOS</strong> · Gratis y open source (licencia MIT) ·
+      <a data-repo href="https://github.com/htsecurity/movil-abuelos">GitHub</a> ·
+      <a href="privacidad.html">Privacidad</a></p>
+    <p class="muted small">Sin cookies ni analítica. Contacto: <a class="contact-link" href="privacidad.html#contacto">correo del proyecto</a>.</p>
+  </div>
+</footer>
+</body>
+</html>

@@ -20,6 +20,11 @@ AbueloOS Familia (iPhone o Android) deja a hijos y nietos ver cómo está y camb
 > *English:* AbueloOS turns a stock Android phone into a big-button, can't-break-it phone for elderly
 > people, plus a family app (iPhone or Android) to check on it and change its settings remotely. MIT licensed.
 
+**¿Lo quieres ya preparado?** Si no te apetece montarlo tú, apúntate a la
+[lista de espera del móvil ya preparado](https://htsecurity.github.io/movil-abuelos/#lista): no pagas nada ahora,
+te escribimos cuando esté listo y decides entonces. **¿Te atascas montándolo?** Abre un
+[issue](https://github.com/htsecurity/movil-abuelos/issues/new) y te ayudamos.
+
 ![AbueloOS en Android y AbueloOS Familia en iPhone](docs/capturas.jpg)
 
 ## Qué hace
@@ -71,6 +76,8 @@ así que cualquier feedback es bienvenido: en sus [issues](https://github.com/ht
 | `familia-android/` | AbueloOS Familia para Android 8 o superior (Java, sin Gradle, igual que `android/`). |
 | `backend/supabase/migrations/` | Esquema de la base de datos (Supabase / Postgres). |
 | `scripts/` | Preparar un móvil por USB (`provision_phone.sh`) y conectarlo a la nube (`connect_cloud.sh`). |
+| `docs/` | La web del proyecto (GitHub Pages) con la lista de espera, y el material de promoción. |
+| `backend/waitlist/` | Base de datos de la lista de espera, separada de la de la familia. Ver su `README.md`. |
 
 ## Compilar
 
@@ -128,6 +135,10 @@ AbueloOS bloquea el reseteo desde Ajustes. Para quitarlo, resetea el móvil de f
 de esa familia: ver la última posición del móvil, cambiar contactos (incluido «descolgar solo»), medicinas, la palabra
 secreta o quitar el bloqueo de desconocidos. Trátala como una contraseña y no la metas en ninguna web. Antes de usarlo con varias familias
 hay que cambiar esas reglas por otras basadas en Supabase Auth.
+
+¿No consigues vincular la app de la familia con su móvil? Comprueba que los dos usan la misma URL y la misma clave, y que
+el móvil tiene internet. Si sigue sin ir, abre un [issue](https://github.com/htsecurity/movil-abuelos/issues/new)
+contando qué móviles usáis y qué ves en pantalla (sin pegar la clave).
 
 ## Privacidad
 
