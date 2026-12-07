@@ -3,10 +3,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/htsecurity/movil-abuelos/releases/latest"><img alt="Última versión" src="https://img.shields.io/github/v/release/htsecurity/movil-abuelos?label=versi%C3%B3n&style=for-the-badge&color=1D4ED8&labelColor=0F172A"></a>
-  <a href="LICENSE"><img alt="Licencia MIT" src="https://img.shields.io/badge/licencia-MIT-15803D?style=for-the-badge&labelColor=0F172A"></a>
-  <a href="#compilar"><img alt="Su móvil: Android 9 o superior" src="https://img.shields.io/badge/su%20m%C3%B3vil-Android%209%2B-15803D?style=for-the-badge&logo=android&logoColor=white&labelColor=0F172A"></a>
-  <a href="#compilar"><img alt="La familia: iPhone con iOS 17 o Android 8" src="https://img.shields.io/badge/la%20familia-iPhone%20o%20Android-0369A1?style=for-the-badge&logo=apple&logoColor=white&labelColor=0F172A"></a>
+  <a href="https://github.com/htsecurity/movil-abuelos/releases/latest"><img alt="Última versión" src="docs/badges/version.svg"></a>
+  <a href="LICENSE"><img alt="Licencia MIT" src="docs/badges/licencia.svg"></a>
+  <a href="#compilar"><img alt="Su móvil: Android 9 o superior" src="docs/badges/su-movil.svg"></a>
+  <a href="#compilar"><img alt="La familia: iPhone con iOS 17 o Android 8" src="docs/badges/familia.svg"></a>
 </p>
 
 https://github.com/user-attachments/assets/61989242-3f39-4851-b9c4-7b840c153cc2
