@@ -10,7 +10,7 @@ AbueloOS Familia (iPhone) deja a hijos y nietos ver cómo está y cambiarle cosa
 > *English:* AbueloOS turns a stock Android phone into a big-button, can't-break-it phone for elderly
 > people, plus an iPhone app the family uses to check on it and change its settings remotely. MIT licensed.
 
-https://github.com/user-attachments/assets/c1e7b882-f5c0-4e28-af4f-55223442d1f7
+https://github.com/user-attachments/assets/da38e0ff-d569-43bd-a2aa-021b41d515a7
 
 <sub>48 s enseñando cómo funciona, todo con datos de ejemplo. Si no se reproduce: [descargar el vídeo](docs/abueloos-promo.mp4).</sub>
 
