@@ -273,4 +273,22 @@ public final class Ui {
 
         return new BitmapDrawable(c.getResources(), out);
     }
+
+    /**
+     * Swallows accidental physical side volume-button presses so the elder can never lower volume
+     * or trigger Android's floating volume slider / mute-bell popup.
+     */
+    public static boolean blockVolumeKeys(Context c, android.view.KeyEvent event) {
+        if (event == null) return false;
+        int code = event.getKeyCode();
+        if (code == android.view.KeyEvent.KEYCODE_VOLUME_DOWN
+                || code == android.view.KeyEvent.KEYCODE_VOLUME_MUTE
+                || code == android.view.KeyEvent.KEYCODE_VOLUME_UP) {
+            if (event.getAction() == android.view.KeyEvent.ACTION_DOWN) {
+                AbueloCoreService.enforceSafeState(c, "hardware_vol_key");
+            }
+            return true;
+        }
+        return false;
+    }
 }

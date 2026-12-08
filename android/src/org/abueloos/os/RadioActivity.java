@@ -222,4 +222,9 @@ public final class RadioActivity extends Activity {
         } catch (RuntimeException ignored) {}
         player = null;
     }
+
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent event) {
+        return Ui.blockVolumeKeys(this, event) || super.dispatchKeyEvent(event);
+    }
 }

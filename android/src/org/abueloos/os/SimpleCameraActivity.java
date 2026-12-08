@@ -308,4 +308,9 @@ public final class SimpleCameraActivity extends Activity {
             }
         } catch (RuntimeException ignored) {}
     }
+
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent event) {
+        return Ui.blockVolumeKeys(this, event) || super.dispatchKeyEvent(event);
+    }
 }

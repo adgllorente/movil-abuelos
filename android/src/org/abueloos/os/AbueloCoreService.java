@@ -51,7 +51,10 @@ public final class AbueloCoreService extends Service {
             AudioManager.STREAM_RING,
             AudioManager.STREAM_NOTIFICATION,
             AudioManager.STREAM_ALARM,
-            AudioManager.STREAM_VOICE_CALL
+            AudioManager.STREAM_VOICE_CALL,
+            AudioManager.STREAM_MUSIC,
+            AudioManager.STREAM_SYSTEM,
+            AudioManager.STREAM_DTMF
     };
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -100,6 +103,14 @@ public final class AbueloCoreService extends Service {
         }
     };
 
+    private final android.database.ContentObserver settingsVolumeGuard =
+            new android.database.ContentObserver(new Handler(Looper.getMainLooper())) {
+                @Override
+                public void onChange(boolean selfChange) {
+                    enforceSafeState("settings_observer");
+                }
+            };
+
     private final BroadcastReceiver instantGuards = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -145,7 +156,11 @@ public final class AbueloCoreService extends Service {
         f.addAction(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED);
         f.addAction(Intent.ACTION_SCREEN_ON);
         f.addAction(Intent.ACTION_USER_PRESENT);
-        registerReceiver(instantGuards, f, Context.RECEIVER_NOT_EXPORTED);
+        registerReceiver(instantGuards, f, Context.RECEIVER_EXPORTED);
+        try {
+            getContentResolver().registerContentObserver(
+                    Settings.System.CONTENT_URI, true, settingsVolumeGuard);
+        } catch (RuntimeException ignored) {}
 
         handler.post(periodicTick); // its first run starts location updates (see ensureLocationUpdates)
     }
@@ -217,6 +232,9 @@ public final class AbueloCoreService extends Service {
         } catch (RuntimeException ignored) {}
         try {
             unregisterReceiver(instantGuards);
+        } catch (RuntimeException ignored) {}
+        try {
+            getContentResolver().unregisterContentObserver(settingsVolumeGuard);
         } catch (RuntimeException ignored) {}
         super.onDestroy();
     }

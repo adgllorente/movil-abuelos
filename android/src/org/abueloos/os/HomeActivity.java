@@ -514,4 +514,9 @@ public class HomeActivity extends Activity {
         root.addView(splash, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
     }
+
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent event) {
+        return Ui.blockVolumeKeys(this, event) || super.dispatchKeyEvent(event);
+    }
 }

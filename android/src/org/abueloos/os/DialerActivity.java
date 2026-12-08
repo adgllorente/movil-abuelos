@@ -205,4 +205,9 @@ public final class DialerActivity extends Activity {
             render();
         }
     }
+
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent event) {
+        return Ui.blockVolumeKeys(this, event) || super.dispatchKeyEvent(event);
+    }
 }

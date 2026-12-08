@@ -164,4 +164,9 @@ public final class InCallActivity extends Activity {
             root.addView(hangup, hlp);
         }
     }
+
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent event) {
+        return Ui.blockVolumeKeys(this, event) || super.dispatchKeyEvent(event);
+    }
 }

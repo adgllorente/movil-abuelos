@@ -174,4 +174,9 @@ public final class PhotosActivity extends Activity {
             imageView.setImageBitmap(bmp);
         }
     }
+
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent event) {
+        return Ui.blockVolumeKeys(this, event) || super.dispatchKeyEvent(event);
+    }
 }

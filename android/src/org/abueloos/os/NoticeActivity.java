@@ -216,4 +216,9 @@ public final class NoticeActivity extends Activity {
             VoiceSpeaker.speak(this, spoken);
         }
     }
+
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent event) {
+        return Ui.blockVolumeKeys(this, event) || super.dispatchKeyEvent(event);
+    }
 }

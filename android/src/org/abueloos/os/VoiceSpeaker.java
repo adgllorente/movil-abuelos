@@ -22,7 +22,8 @@ public final class VoiceSpeaker {
         if (text == null || text.trim().isEmpty()) return;
         Context app = c.getApplicationContext();
         if (tts == null) {
-            pendingText = text;
+            pendingText = humanizePhoneNumbersForSpeech(text);
+            AbueloCoreService.enforceSafeState(app, "tts_init");
             tts = new TextToSpeech(app, status -> {
                 synchronized (VoiceSpeaker.class) {
                     if (status == TextToSpeech.SUCCESS && tts != null) {
@@ -40,9 +41,10 @@ public final class VoiceSpeaker {
                 }
             });
         } else if (ttsReady) {
-            tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "abuelo_utt");
+            AbueloCoreService.enforceSafeState(app, "tts_speak");
+            tts.speak(humanizePhoneNumbersForSpeech(text), TextToSpeech.QUEUE_FLUSH, null, "abuelo_utt");
         } else {
-            pendingText = text;
+            pendingText = humanizePhoneNumbersForSpeech(text);
         }
     }
 
@@ -77,5 +79,41 @@ public final class VoiceSpeaker {
                 engine.setVoice(best);
             }
         } catch (RuntimeException ignored) {}
+    }
+
+    private static final String[] SPANISH_DIGITS = {
+            "cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve"
+    };
+
+    private static final java.util.regex.Pattern PHONE_IN_SPEECH = java.util.regex.Pattern.compile(
+            "(?<![0-9:])(?:\\+34[\\s-]*)?([0-9][0-9\\s-]{5,16}[0-9])(?![0-9:])");
+
+    /**
+     * Converts any 6..13 digit phone number (e.g. "622 331 204") into natural Spanish blocks of three
+     * ("seis dos dos, tres tres uno, dos cero cuatro") so TTS never says "seiscientos millones...".
+     */
+    public static String humanizePhoneNumbersForSpeech(String text) {
+        if (text == null || text.isEmpty()) return "";
+        java.util.regex.Matcher m = PHONE_IN_SPEECH.matcher(text);
+        StringBuffer out = new StringBuffer();
+        while (m.find()) {
+            String digits = m.group(1).replaceAll("[^0-9]", "");
+            if (digits.length() == 11 && digits.startsWith("34")) {
+                digits = digits.substring(2);
+            }
+            if (digits.length() >= 6 && digits.length() <= 13) {
+                StringBuilder words = new StringBuilder();
+                for (int i = 0; i < digits.length(); i++) {
+                    int d = digits.charAt(i) - '0';
+                    words.append(SPANISH_DIGITS[d]);
+                    if (i < digits.length() - 1) {
+                        words.append(((i + 1) % 3 == 0) ? ", " : " ");
+                    }
+                }
+                m.appendReplacement(out, java.util.regex.Matcher.quoteReplacement(words.toString()));
+            }
+        }
+        m.appendTail(out);
+        return out.toString();
     }
 }
