@@ -13,6 +13,7 @@ import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.telecom.Call;
 import android.telecom.CallAudioState;
+import android.telecom.DisconnectCause;
 import android.telecom.InCallService;
 import android.util.Log;
 
@@ -33,6 +34,8 @@ public final class AbueloInCallService extends InCallService {
     private Ringtone ringtone;
     private Vibrator vibrator;
     private PowerManager.WakeLock proximityLock;
+    private boolean currentCallWasIncoming = false;
+    private boolean currentCallWasAnswered = false;
 
     private final Call.Callback callCallback = new Call.Callback() {
         @Override
@@ -41,6 +44,8 @@ public final class AbueloInCallService extends InCallService {
                 stopLoudRinging();
             }
             if (state == Call.STATE_ACTIVE) {
+                currentCallWasAnswered = true;
+                NoticeCenter.clearMissedCallsForNumber(AbueloInCallService.this, callerNumber(call));
                 if (AbueloStore.autoSpeakerOnCall(AbueloInCallService.this)) {
                     setSpeakerphone(true);
                 } else {
@@ -97,6 +102,8 @@ public final class AbueloInCallService extends InCallService {
         AbueloStore.ContactItem contact = AbueloStore.findContactByNumber(this, number);
 
         if (call.getState() == Call.STATE_RINGING) {
+            currentCallWasIncoming = true;
+            currentCallWasAnswered = false;
             startLoudRinging();
             // Optional Maximiliana-style auto-answer with dignified 4-second spoken notice
             if (contact != null && contact.autoAnswer) {
@@ -124,6 +131,16 @@ public final class AbueloInCallService extends InCallService {
         releaseProximityLock();
 
         String number = callerNumber(call);
+        DisconnectCause cause = call.getDetails() != null ? call.getDetails().getDisconnectCause() : null;
+        int causeCode = cause != null ? cause.getCode() : DisconnectCause.UNKNOWN;
+        boolean missed = causeCode == DisconnectCause.MISSED
+                || (currentCallWasIncoming && !currentCallWasAnswered && causeCode != DisconnectCause.REJECTED);
+        if (missed && !number.isEmpty()) {
+            NoticeCenter.recordMissedCall(getApplicationContext(), number, System.currentTimeMillis());
+        }
+        currentCallWasIncoming = false;
+        currentCallWasAnswered = false;
+
         if (activeCall == call) {
             activeCall = getCalls().isEmpty() ? null : getCalls().get(0);
         }

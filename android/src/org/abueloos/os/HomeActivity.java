@@ -15,7 +15,9 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.telecom.TelecomManager;
+import android.text.TextUtils;
 import android.util.Log;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
@@ -66,6 +68,9 @@ public class HomeActivity extends Activity {
     private Header header;
     private TextView maintenanceBanner;
     private TextView fastingBanner;
+    private LinearLayout noticeBanner;
+    private TextView noticeTitle;
+    private TextView noticeAction;
     private TextView message;
     private View splash;
     private long lastLaunchAt;
@@ -75,7 +80,8 @@ public class HomeActivity extends Activity {
         public void onReceive(Context context, Intent intent) {
             if (Intent.ACTION_BATTERY_CHANGED.equals(intent.getAction())) {
                 header.refreshBattery(intent);
-            } else if (FamilySyncClient.ACTION_SYNCED.equals(intent.getAction())) {
+            } else if (FamilySyncClient.ACTION_SYNCED.equals(intent.getAction())
+                    || NoticeCenter.ACTION_NOTICES_CHANGED.equals(intent.getAction())) {
                 // Redraw only when the family changed something she sees, so the buttons
                 // never jump under her finger on an ordinary 3-minute sync.
                 if (!contentKey().equals(shownContentKey)) rebuildContent();
@@ -108,6 +114,10 @@ public class HomeActivity extends Activity {
 
         fastingBanner = buildFastingBanner();
         mainColumn.addView(fastingBanner, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        noticeBanner = buildNoticeBanner();
+        mainColumn.addView(noticeBanner, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         dynamicArea = new LinearLayout(this);
@@ -153,6 +163,7 @@ public class HomeActivity extends Activity {
         f.addAction(Intent.ACTION_TIMEZONE_CHANGED);
         f.addAction(Intent.ACTION_BATTERY_CHANGED);
         f.addAction(FamilySyncClient.ACTION_SYNCED);
+        f.addAction(NoticeCenter.ACTION_NOTICES_CHANGED);
         Intent batt = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
                 ? registerReceiver(systemEvents, f, Context.RECEIVER_NOT_EXPORTED)
                 : registerReceiver(systemEvents, f);
@@ -251,6 +262,7 @@ public class HomeActivity extends Activity {
         for (AbueloStore.ReminderItem r : AbueloStore.reminders(this)) {
             k.append(r.id).append(r.timeHm).append(r.fastingAlert).append(r.confirmedDate).append(';');
         }
+        k.append(NoticeCenter.summaryKey(this));
         return k.toString();
     }
 
@@ -258,6 +270,7 @@ public class HomeActivity extends Activity {
         shownContentKey = contentKey();
         dynamicArea.removeAllViews();
         refreshFastingBanner();
+        refreshNoticeBanner();
 
         // 1. Top 3 Speed-Dial Family Faces Row ([1] [2] [3] Raku-Raku direct keys)
         List<AbueloStore.ContactItem> contacts = AbueloStore.contacts(this);
@@ -346,6 +359,59 @@ public class HomeActivity extends Activity {
             }
         }
         fastingBanner.setVisibility(View.GONE);
+    }
+
+    private LinearLayout buildNoticeBanner() {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setGravity(Gravity.CENTER);
+        int hp = Ui.dp(this, 14);
+        int vp = Ui.dp(this, 10);
+        card.setPadding(hp, vp, hp, Ui.dp(this, 13));
+        noticeTitle = Ui.text(this, "", 20, R.color.ink, Ui.WEIGHT_HEAVY);
+        noticeTitle.setGravity(Gravity.CENTER);
+        noticeTitle.setMaxLines(1);
+        noticeTitle.setEllipsize(TextUtils.TruncateAt.END);
+        noticeTitle.setAutoSizeTextTypeUniformWithConfiguration(14, 20, 1, TypedValue.COMPLEX_UNIT_DIP);
+        noticeAction = Ui.text(this, "", 17, R.color.danger_dark, Ui.WEIGHT_HEAVY);
+        noticeAction.setGravity(Gravity.CENTER);
+        noticeAction.setMaxLines(1);
+        noticeAction.setEllipsize(TextUtils.TruncateAt.END);
+        card.addView(noticeTitle);
+        card.addView(noticeAction);
+        card.setVisibility(View.GONE);
+        return card;
+    }
+
+    private void refreshNoticeBanner() {
+        if (noticeBanner == null) return;
+        List<NoticeCenter.NoticeItem> pending = NoticeCenter.pendingNotices(this);
+        if (pending.isEmpty()) {
+            noticeBanner.setVisibility(View.GONE);
+            return;
+        }
+        NoticeCenter.NoticeItem top = pending.get(0);
+        String more = pending.size() > 1 ? (" · +" + (pending.size() - 1) + " MÁS") : "";
+        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) noticeBanner.getLayoutParams();
+        int m = Ui.dp(this, 10);
+        lp.setMargins(m, Ui.dp(this, 8), m, Ui.dp(this, 2));
+        noticeBanner.setLayoutParams(lp);
+
+        if (top.isMissedCall()) {
+            String countTag = top.count > 1 ? (" (" + top.count + ")") : (" (" + top.timeHm() + ")");
+            noticeTitle.setText("📞 LLAMADA PERDIDA: " + top.senderName.toUpperCase() + countTag);
+            noticeAction.setText("TOCA AQUÍ PARA LLAMAR O QUITAR" + more);
+            noticeAction.setTextColor(getColor(R.color.danger_dark));
+            Ui.styleColoredCard(noticeBanner, R.color.danger_bg, R.color.danger, 18f,
+                    () -> startActivity(new Intent(this, NoticeActivity.class)));
+        } else {
+            noticeTitle.setText("✉️ MENSAJE DE: " + top.senderName.toUpperCase() + " (" + top.timeHm() + ")");
+            noticeAction.setText("TOCA AQUÍ PARA ESCUCHARLO" + more);
+            noticeAction.setTextColor(getColor(R.color.photos_blue_dark));
+            Ui.styleColoredCard(noticeBanner, R.color.warn_bg, R.color.photos_blue, 18f,
+                    () -> startActivity(new Intent(this, NoticeActivity.class)));
+        }
+        noticeBanner.setVisibility(View.VISIBLE);
     }
 
     private void launchTile(Tile tile) {

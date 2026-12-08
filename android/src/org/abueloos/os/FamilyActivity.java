@@ -138,6 +138,21 @@ public class FamilyActivity extends Activity {
                     .putExtra(SystemEventReceiver.EXTRA_REMINDER_ID, "demo"));
         });
 
+        addBtn(col, "📞 Probar Tarjeta de Llamada Perdida", () -> {
+            List<AbueloStore.ContactItem> contacts = AbueloStore.contacts(this);
+            String phone = (!contacts.isEmpty() && !contacts.get(0).phone.isEmpty())
+                    ? contacts.get(0).phone : "600123456";
+            NoticeCenter.recordMissedCall(this, phone, System.currentTimeMillis());
+            lockAndExitForElder();
+        });
+
+        addBtn(col, "✉️ Probar Tarjeta de SMS (Cita Centro de Salud)", () -> {
+            NoticeCenter.onIncomingSms(this, "Centro Salud",
+                    "Recordatorio de cita médica mañana jueves a las 10:30 en consulta 4.",
+                    System.currentTimeMillis());
+            lockAndExitForElder();
+        });
+
         addBtn(col, "⚙️ Abrir Ajustes de Android (Wi-Fi / Cuentas)", () -> open(new Intent(Settings.ACTION_SETTINGS)));
         addBtn(col, "🏠 Cambiar Launcher predeterminado", () -> open(new Intent(Settings.ACTION_HOME_SETTINGS)));
 

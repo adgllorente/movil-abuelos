@@ -34,7 +34,9 @@ public final class AbueloDeviceAdminReceiver extends DeviceAdminReceiver {
             Manifest.permission.ACCESS_BACKGROUND_LOCATION,
             Manifest.permission.POST_NOTIFICATIONS,
             Manifest.permission.READ_MEDIA_IMAGES,
-            Manifest.permission.READ_EXTERNAL_STORAGE
+            Manifest.permission.READ_EXTERNAL_STORAGE,
+            Manifest.permission.RECEIVE_SMS,
+            Manifest.permission.READ_SMS
     };
 
     /** Safe system restrictions: NEVER include DISALLOW_ADJUST_VOLUME (which mutes master audio in AOSP). */
