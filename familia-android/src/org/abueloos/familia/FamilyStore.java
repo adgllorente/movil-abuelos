@@ -114,6 +114,8 @@ final class FamilyStore {
     private boolean refreshAgain;
     private final List<Runnable> afterRefresh = new ArrayList<>();
     private Models.Outcome lastElderSync;
+    /** Columns of the cloud's elders table (from the last refresh); null until one is known. */
+    private Set<String> cloudElderColumns;
 
     /** Bumped whenever what the screens show may have changed (not for the refreshing spinner alone). */
     private int revision;
@@ -247,6 +249,20 @@ final class FamilyStore {
         return list;
     }
 
+    /** Medicine reminders only (no wake-up alarms), sorted by time. */
+    List<Models.Reminder> medicationsFor(String elderId) {
+        List<Models.Reminder> list = remindersFor(elderId);
+        list.removeIf(Models.Reminder::isAlarm);
+        return list;
+    }
+
+    /** Wake-up alarms only, sorted by time. */
+    List<Models.Reminder> alarmsFor(String elderId) {
+        List<Models.Reminder> list = remindersFor(elderId);
+        list.removeIf(r -> !r.isAlarm());
+        return list;
+    }
+
     List<Models.Geofence> geofencesFor(String elderId) {
         List<Models.Geofence> list = new ArrayList<>();
         for (Models.Geofence g : geofences) if (g.elderId.equals(elderId)) list.add(g);
@@ -304,6 +320,15 @@ final class FamilyStore {
         return hasLiveData() && !e.telemetryIsSample;
     }
 
+    /**
+     * False only when the connected cloud is known to lack this elders column (a migration not
+     * applied yet), so its setting is not offered: sending it would make the cloud refuse every
+     * other setting sent along with it.
+     */
+    boolean cloudHasElderColumn(String column) {
+        return !isCloudConfigured() || cloudElderColumns == null || cloudElderColumns.contains(column);
+    }
+
     /** Result of the last push of elder settings (null while waiting / nothing sent yet). */
     Models.Outcome lastElderSync() {
         return lastElderSync;
@@ -324,6 +349,8 @@ final class FamilyStore {
         if (e == null) return;
         Object v = value == null ? JSONObject.NULL : value;
         switch (column) {
+            case "allow_elder_alarms": e.allowElderAlarms = Boolean.TRUE.equals(value); break;
+            case "max_elder_alarms": e.maxElderAlarms = value instanceof Number ? ((Number) value).intValue() : 2; break;
             case "name": e.name = String.valueOf(value == null ? "" : value); break;
             case "phone": e.phone = String.valueOf(value == null ? "" : value); break;
             case "device_name": e.deviceName = String.valueOf(value == null ? "" : value); break;
@@ -571,7 +598,8 @@ final class FamilyStore {
         for (int k = 0; k < reminders.size(); k++) if (reminders.get(k).id.equals(r.id)) i = k;
         if (i >= 0) reminders.set(i, r); else reminders.add(r);
         changed();
-        upsertRow(T_REMINDERS, r.id, payloadOrNull(r), "Aviso de las " + r.timeHm + " guardado", nameOf(r.elderId), true);
+        upsertRow(T_REMINDERS, r.id, payloadOrNull(r),
+                (r.isAlarm() ? "Despertador de las " : "Aviso de las ") + r.timeHm + " guardado", nameOf(r.elderId), true);
     }
 
     /** Removes reminders here; in the cloud they are switched off (active=false), the phone drops them. */
@@ -588,9 +616,13 @@ final class FamilyStore {
             if (!r.isSample) remote.add(r.id);
         }
         changed();
-        boolean lastOne = remindersFor(elderId).isEmpty();
+        boolean alarms = removed.get(0).isAlarm();
+        // The warning is about medicines; the last alarm going away needs none.
+        boolean lastOne = !alarms && medicationsFor(elderId).isEmpty();
         deleteRemote(T_REMINDERS, remote,
-                removed.size() == 1 ? "Aviso de las " + removed.get(0).timeHm + " quitado" : "Avisos quitados",
+                removed.size() == 1
+                        ? (alarms ? "Despertador de las " : "Aviso de las ") + removed.get(0).timeHm + " quitado"
+                        : (alarms ? "Despertadores quitados" : "Avisos quitados"),
                 nameOf(elderId),
                 lastOne ? "Ojo: su móvil seguirá avisando hasta que añadas otra medicina." : null);
     }
@@ -792,6 +824,7 @@ final class FamilyStore {
         if (!u.isEmpty() && !u.contains("://")) u = "https://" + u;
         supabaseUrl = u;
         supabaseKey = key == null ? "" : key.trim();
+        cloudElderColumns = null; // maybe another cloud: learnt again on the next refresh
         prefs.edit().putString(KEY_URL, supabaseUrl).putString(KEY_KEY, supabaseKey).apply();
         if (!isCloudConfigured()) {
             cloudState = CLOUD_NOT_CONFIGURED;
@@ -1128,6 +1161,12 @@ final class FamilyStore {
         // 1. Grandparents: the cloud list replaces the example family.
         Set<String> cloudIds = new LinkedHashSet<>(res.ids);
         JSONArray rows = res.elders.rows();
+        if (rows.length() > 0) {
+            Set<String> columns = new HashSet<>();
+            Iterator<String> names = CloudClient.Response.row(rows, 0).keys();
+            while (names.hasNext()) columns.add(names.next());
+            cloudElderColumns = columns;
+        }
         List<Models.Elder> ordered = new ArrayList<>();
         for (int i = 0; i < rows.length(); i++) {
             JSONObject row = CloudClient.Response.row(rows, i);
@@ -1203,6 +1242,9 @@ final class FamilyStore {
             e.doctorWindowUntil = row.isNull("doctor_window_until") ? 0
                     : Models.parseTimestamp(row.optString("doctor_window_until", ""));
         }
+        // Missing on a backend without migration 005: the values here stay as they are.
+        if (has(row, "allow_elder_alarms", blocked)) e.allowElderAlarms = row.optBoolean("allow_elder_alarms", e.allowElderAlarms);
+        if (has(row, "max_elder_alarms", blocked)) e.maxElderAlarms = row.optInt("max_elder_alarms", e.maxElderAlarms);
     }
 
     /**
@@ -1262,6 +1304,7 @@ final class FamilyStore {
                 reminders.add(r);
             } else if (isPendingUpsert(T_REMINDERS, id)) {
                 r.confirmedDate = confirmed;
+                r.confirmedAt = row.isNull("confirmed_at") ? 0 : Models.parseTimestamp(row.optString("confirmed_at", ""));
                 continue;
             }
             r.elderId = eid;
@@ -1270,6 +1313,10 @@ final class FamilyStore {
             r.isFastingAlert = row.optBoolean("is_fasting_alert", false);
             r.confirmedDate = confirmed;
             r.isSample = false;
+            // Missing before migration 005: every row is then a medicine set by the family.
+            r.kind = str(row, "kind", Models.KIND_MEDICATION);
+            r.createdBy = str(row, "created_by", "family");
+            r.confirmedAt = row.isNull("confirmed_at") ? 0 : Models.parseTimestamp(row.optString("confirmed_at", ""));
         }
         // Switched off or deleted by another family member (or the phone): gone here too.
         for (Iterator<Models.Reminder> it = reminders.iterator(); it.hasNext(); ) {
