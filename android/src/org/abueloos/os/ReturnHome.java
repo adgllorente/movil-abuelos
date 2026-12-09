@@ -3,13 +3,13 @@ package org.abueloos.os;
 import android.app.Activity;
 import android.app.AlarmManager;
 import android.app.Application;
+import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
+import android.os.PowerManager;
 import android.os.SystemClock;
 import android.telecom.TelecomManager;
 import android.util.Log;
@@ -22,9 +22,10 @@ import java.util.Set;
  * Back to the home screen when the screen turns off (elders.return_home_mode), so she never
  * wakes the phone up inside WhatsApp or another app she does not recognise.
  * - "immediate": HomeActivity is brought to the front as soon as the screen turns off.
- * - "delayed": only after return_home_delay_min minutes with the screen off. A wake-up alarm
- *   does it on time (a plain Handler stops while the phone sleeps) and SCREEN_ON checks again,
- *   in case Android delayed that alarm.
+ * - "delayed": only after return_home_delay_min minutes with the screen off. An alarm that also
+ *   fires while the phone dozes does it on time (a plain Handler stops while the phone sleeps,
+ *   and Home would then appear late, maybe over a WhatsApp call that just woke the screen);
+ *   SCREEN_ON checks again in case Android delayed that alarm anyway.
  * Never while a phone or WhatsApp call is on (the proximity sensor turns the screen off at the
  * ear), nor over a screen that must stay: the call screen or a reminder / alarm still showing.
  * Driven by AbueloCoreService's SCREEN_OFF / SCREEN_ON receiver: those broadcasts are only
@@ -32,16 +33,15 @@ import java.util.Set;
  */
 final class ReturnHome {
     private static final String TAG = "AbueloReturnHome";
+    static final String ACTION_RETURN_HOME = "org.abueloos.os.ACTION_RETURN_HOME";
 
     /** Open screens that must never be closed under her: the call screen, a reminder or alarm. */
     private static final Set<Activity> openProtected =
             Collections.newSetFromMap(new IdentityHashMap<>());
     private static boolean tracking;
 
-    private static final Handler main = new Handler(Looper.getMainLooper());
     /** elapsedRealtime() of the last SCREEN_OFF in "delayed" mode; 0 = nothing pending. */
     private static long screenOffAt;
-    private static AlarmManager.OnAlarmListener pendingReturn;
 
     private ReturnHome() {}
 
@@ -91,39 +91,41 @@ final class ReturnHome {
         if (SystemClock.elapsedRealtime() - offAt >= delayMs) goHomeIfSafe(c, "screen_on_late");
     }
 
+    /** The "delayed" alarm rang (SystemEventReceiver). Only acts while the screen is still off. */
+    static void onDelayElapsed(Context c) {
+        screenOffAt = 0L;
+        PowerManager pm = c.getSystemService(PowerManager.class);
+        if (pm != null && pm.isInteractive()) return; // she is using the phone: SCREEN_ON decided
+        if (!AbueloStore.RETURN_HOME_DELAYED.equals(AbueloStore.returnHomeMode(c))) return;
+        goHomeIfSafe(c, "delay_elapsed");
+    }
+
+    private static PendingIntent alarmIntent(Context c) {
+        Intent i = new Intent(c, SystemEventReceiver.class).setAction(ACTION_RETURN_HOME);
+        return PendingIntent.getBroadcast(c, 0x4E7, i,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
     private static void schedule(Context c, long atElapsed) {
-        final Context app = c.getApplicationContext();
-        AlarmManager.OnAlarmListener listener = () -> {
-            pendingReturn = null;
-            screenOffAt = 0L;
-            goHomeIfSafe(app, "delay_elapsed");
-        };
-        pendingReturn = listener;
-        AlarmManager am = app.getSystemService(AlarmManager.class);
+        AlarmManager am = c.getSystemService(AlarmManager.class);
+        if (am == null) return; // SCREEN_ON still catches up
         try {
-            if (am == null) throw new IllegalStateException("no AlarmManager");
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()) {
-                am.setExact(AlarmManager.ELAPSED_REALTIME_WAKEUP, atElapsed, TAG, listener, main);
+                am.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, atElapsed, alarmIntent(c));
             } else {
-                am.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, atElapsed, TAG, listener, main);
+                am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, atElapsed, alarmIntent(c));
             }
         } catch (RuntimeException e) {
-            // Last resort: a Handler (late while the phone sleeps; SCREEN_ON catches up).
-            Log.w(TAG, "alarm unavailable, using a handler", e);
-            main.postAtTime(listener::onAlarm, SystemClock.uptimeMillis() + (atElapsed - SystemClock.elapsedRealtime()));
+            Log.w(TAG, "could not arm the return alarm; SCREEN_ON will catch up", e);
         }
     }
 
     private static void cancelPending(Context c) {
         screenOffAt = 0L;
-        AlarmManager.OnAlarmListener l = pendingReturn;
-        pendingReturn = null;
-        if (l == null) return;
-        main.removeCallbacksAndMessages(null); // the Handler fallback, if that is what ran
-        AlarmManager am = c.getApplicationContext().getSystemService(AlarmManager.class);
+        AlarmManager am = c.getSystemService(AlarmManager.class);
         if (am != null) {
             try {
-                am.cancel(l);
+                am.cancel(alarmIntent(c));
             } catch (RuntimeException ignored) {}
         }
     }

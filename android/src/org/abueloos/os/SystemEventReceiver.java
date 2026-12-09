@@ -38,6 +38,8 @@ public final class SystemEventReceiver extends BroadcastReceiver {
                     .putExtra(ReminderActivity.EXTRA_LOUD_ALARM, true)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             context.startActivity(ui);
+        } else if (ReturnHome.ACTION_RETURN_HOME.equals(action)) {
+            ReturnHome.onDelayElapsed(context);
         } else if (Intent.ACTION_POWER_CONNECTED.equals(action)) {
             // Daytime bedside charging photo frame (08:30 to 22:00 only, never disturbs sleep)
             int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
