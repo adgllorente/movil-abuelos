@@ -109,6 +109,11 @@ public final class FamilySyncClient {
             AbueloStore.setTileEnabled(c, "bank", e.optBoolean("show_bank_tile", false));
             AbueloStore.setTileEnabled(c, "whatsapp", e.optBoolean("show_whatsapp_tile", true));
             AbueloStore.setAutoSpeakerOnCall(c, e.optBoolean("auto_speakerphone", true));
+            // Missing on a backend without migration 004: the defaults keep the phone working.
+            AbueloStore.setReturnHomeSettings(c,
+                    e.optString("return_home_mode", AbueloStore.RETURN_HOME_IMMEDIATE),
+                    e.optInt("return_home_delay_min", 5),
+                    e.optString("whatsapp_open_mode", "resume"));
             AbueloStore.setCallFirewall(c,
                     e.optBoolean("block_unknown_callers", false),
                     parseTimestampMs(e.isNull("doctor_window_until") ? "" : e.optString("doctor_window_until", "")));
