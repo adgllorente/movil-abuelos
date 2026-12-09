@@ -119,6 +119,12 @@ public final class AbueloCoreService extends Service {
                 String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
                 AbueloStore.recordMorningActivity(context, today);
             }
+            if (Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) {
+                ReturnHome.onScreenOff(context);
+                return; // nothing to enforce while the screen is off
+            } else if (Intent.ACTION_SCREEN_ON.equals(intent.getAction())) {
+                ReturnHome.onScreenOn(context);
+            }
             enforceSafeState(intent.getAction());
         }
     };
@@ -149,12 +155,15 @@ public final class AbueloCoreService extends Service {
         super.onCreate();
         startInForeground();
         AbueloDeviceAdminReceiver.applyPoliciesIfOwner(this);
+        ReturnHome.startTracking(this);
 
         IntentFilter f = new IntentFilter();
         f.addAction("android.media.VOLUME_CHANGED_ACTION");
         f.addAction(AudioManager.RINGER_MODE_CHANGED_ACTION);
         f.addAction(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED);
         f.addAction(Intent.ACTION_SCREEN_ON);
+        // SCREEN_OFF only reaches receivers registered in code (never the manifest).
+        f.addAction(Intent.ACTION_SCREEN_OFF);
         f.addAction(Intent.ACTION_USER_PRESENT);
         registerReceiver(instantGuards, f, Context.RECEIVER_EXPORTED);
         try {
