@@ -39,6 +39,7 @@ no pongas en ellos tu correo, tu teléfono ni datos de tu familia.
 - Si llama alguien de la familia marcado como «descolgar solo», lo anuncia en voz alta y descuelga.
 - Bloqueo opcional de números desconocidos y ocultos, con «espera al médico» (3 h sin bloqueo).
 - Avisos de medicinas a pantalla completa («¿Te la has tomado ya?»), con aviso suave después de una llamada.
+- Despertador que ella misma pone con un botón, y que le da los buenos días con la fecha.
 - Cámara de 2 botones, con lupa 3× y linterna para leer letra pequeña.
 - Radio de 4 emisoras con un solo toque.
 - Modo silencio automático en lugares marcados (misa, médico) y vuelta al sonido al salir.
@@ -49,6 +50,7 @@ no pongas en ellos tu correo, tu teléfono ni datos de tu familia.
 - Batería, si ya ha usado el móvil hoy y, si lo permite, dónde está.
 - Contactos y orden de las caras de marcación rápida.
 - Medicinas con su hora.
+- Despertadores: los que pone ella y los que le pones tú, y si lo ha apagado hoy.
 - Botones de su pantalla (radio, banco, WhatsApp) con vista previa en directo.
 - Llamadas: manos libres, bloqueo de desconocidos, «espera al médico» y palabra secreta contra estafas.
 
@@ -67,6 +69,29 @@ así que cualquier feedback es bienvenido: en sus [issues](https://github.com/ht
 
 > *English:* not a developer? [freevibe](https://github.com/htsecurity/freevibe) is a free AI coding agent for the terminal
 > that can walk you through the setup. It is still early and needs a lot of work; feedback is very welcome.
+
+## Despertador
+
+En su pantalla de inicio sale el botón **DESPERTADOR**. Dentro ve sus alarmas en tarjetas grandes («⏰ 8:30» con
+QUITAR) y pone la hora con botones enormes de + y − (horas de una en una, minutos de 15 en 15) y un único GUARDAR,
+sin ruedas ni teclados. Su móvil le confirma en voz alta «Te despertaré a las ocho y media de la mañana». La próxima
+alarma se ve en la cabecera («⏰ Mañana 8:30»).
+
+Las alarmas suenan todos los días a su hora, aunque el móvil esté bloqueado o sin internet, con el mismo sonido que
+los avisos. La pantalla dice y lee «Buenos días, {nombre}. Hoy es martes, 8 de diciembre» y tiene un solo botón,
+**¡YA ME HE LEVANTADO!**, sin posponer. Si nadie lo pulsa, deja de sonar a los 10 minutos. Si la alarma tiene una
+grabación en `family_voice_audio_url`, suena una vez después del saludo (necesita internet; las apps de la familia
+todavía no suben grabaciones).
+
+En la app de la familia:
+
+- **Medicinas > Despertadores**: ves, añades, cambias y quitas despertadores. Los suyos llevan «Puesta por ella», y
+  cada uno dice si lo apagó hoy («Apagada hoy a las 8:31»).
+- **Su móvil > Despertador**: «Puede poner alarmas» (enciende o quita el botón; las alarmas que ya tiene siguen
+  sonando) y el máximo de alarmas que puede poner ella (de 1 a 5, por defecto 2).
+
+Necesita la migración `005` en la nube. Sin ella, su móvil hace sonar las alarmas que ponga pero no las sube hasta
+que la apliques, y en la app de la familia los despertadores salen desactivados.
 
 ## Estructura
 
