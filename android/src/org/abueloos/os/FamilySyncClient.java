@@ -92,6 +92,7 @@ public final class FamilySyncClient {
             // 2. Upload what was created on the phone and the cloud has not accepted yet.
             uploadPendingContacts(c);
             uploadPendingReminders(c);
+            switchOffRemovedReminders(c);
 
             // 3. Pull elder profile, modular screen flags and call firewall
             String elderRaw = httpJson(base + "/rest/v1/elders?id=eq." + eid + "&select=*",
@@ -112,6 +113,10 @@ public final class FamilySyncClient {
             AbueloStore.setCallFirewall(c,
                     e.optBoolean("block_unknown_callers", false),
                     parseTimestampMs(e.isNull("doctor_window_until") ? "" : e.optString("doctor_window_until", "")));
+            // Missing on a backend without migration 005: the defaults keep the phone working.
+            AbueloStore.setElderAlarmSettings(c,
+                    e.optBoolean("allow_elder_alarms", true),
+                    e.optInt("max_elder_alarms", 2));
 
             // 4. Pull remote contacts. An empty answer keeps the phone's list while the cloud has
             //    never had any (a brand-new cloud must not wipe her phonebook); once it has, an
@@ -163,9 +168,12 @@ public final class FamilySyncClient {
                 for (AbueloStore.ReminderItem r : AbueloStore.reminders(c)) local.put(r.id, r);
                 List<AbueloStore.ReminderItem> list = new ArrayList<>();
                 Set<String> seen = new HashSet<>();
+                // Removed on the phone, but not yet switched off in the cloud: it must not come back.
+                Set<String> removedHere = AbueloStore.pendingUploads(c, AbueloStore.PENDING_REMINDER_OFF);
                 for (int i = 0; i < arr.length(); i++) {
                     JSONObject o = arr.getJSONObject(i);
                     String id = o.optString("id");
+                    if (removedHere.contains(id)) continue;
                     seen.add(id);
                     String timeHm = o.optString("time_hm", "15:00");
                     boolean fasting = o.optBoolean("is_fasting_alert", false);
@@ -179,7 +187,11 @@ public final class FamilySyncClient {
                             mine != null ? mine.boxPhotoPath : "",
                             mine != null ? mine.voicePath : "",
                             fasting, confirmed,
-                            fasting ? fastingDay(o, timeHm) : ""
+                            fasting ? fastingDay(o, timeHm) : "",
+                            // kind / created_by are missing before migration 005: medication, family.
+                            o.isNull("kind") ? AbueloStore.KIND_MEDICATION : o.optString("kind", AbueloStore.KIND_MEDICATION),
+                            o.isNull("created_by") ? "family" : o.optString("created_by", "family"),
+                            o.isNull("family_voice_audio_url") ? "" : o.optString("family_voice_audio_url", "")
                     ));
                 }
                 Set<String> pending = AbueloStore.pendingUploads(c, "elder_reminders");
@@ -217,7 +229,8 @@ public final class FamilySyncClient {
             return "sync ok: elder=" + elderId + " telemetry=" + (teleOk ? "sent" : "FAILED")
                     + " contacts=" + contactCount + " reminders=" + reminderCount + " places=" + zoneCount
                     + " pendingUploads=" + (AbueloStore.pendingUploads(c, "elder_contacts").size()
-                    + AbueloStore.pendingUploads(c, "elder_reminders").size());
+                    + AbueloStore.pendingUploads(c, "elder_reminders").size()
+                    + AbueloStore.pendingUploads(c, AbueloStore.PENDING_REMINDER_OFF).size());
         } catch (Exception e) {
             return "sync failed: " + e.getClass().getSimpleName() + ": " + e.getMessage();
         }
@@ -235,6 +248,42 @@ public final class FamilySyncClient {
             httpJson(base + "/rest/v1/elder_reminders?id=eq." + enc(reminderId), "PATCH", key,
                     body.toString(), "return=minimal");
         } catch (Exception ignored) {}
+    }
+
+    /**
+     * Tells the family she switched a wake-up alarm off: confirmed_date like any reminder, then
+     * confirmed_at (migration 005) for "Apagada hoy a las 8:31". Without that column the second
+     * PATCH fails alone and the first one still counts.
+     */
+    public static void reportAlarmStopped(Context c, String reminderId) {
+        reportReminderConfirmed(c, reminderId);
+        String base = AbueloStore.supabaseUrl(c);
+        String key = AbueloStore.supabaseAnonKey(c);
+        if (base.isEmpty() || key.isEmpty() || reminderId == null) return;
+        try {
+            JSONObject body = new JSONObject();
+            body.put("confirmed_at", nowIsoUtc());
+            httpJson(base + "/rest/v1/elder_reminders?id=eq." + enc(reminderId), "PATCH", key,
+                    body.toString(), "return=minimal");
+        } catch (Exception ignored) {}
+    }
+
+    /** Switches off (active=false) in the cloud the reminders she removed on the phone. */
+    private static void switchOffRemovedReminders(Context c) {
+        String base = AbueloStore.supabaseUrl(c);
+        String key = AbueloStore.supabaseAnonKey(c);
+        Set<String> pending = AbueloStore.pendingUploads(c, AbueloStore.PENDING_REMINDER_OFF);
+        if (base.isEmpty() || key.isEmpty() || pending.isEmpty()) return;
+        for (String id : pending) {
+            try {
+                if (httpJson(base + "/rest/v1/elder_reminders?id=eq." + enc(id), "PATCH", key,
+                        "{\"active\":false}", "return=minimal") != null) {
+                    AbueloStore.setPendingUpload(c, AbueloStore.PENDING_REMINDER_OFF, id, false);
+                }
+            } catch (Exception e) {
+                Log.w(TAG, "reminder switch-off failed, will retry: " + e.getMessage());
+            }
+        }
     }
 
     private static void uploadPendingContacts(Context c) {
@@ -290,6 +339,12 @@ public final class FamilySyncClient {
                 body.put("confirmed_date", r.confirmedDate);
                 body.put("active", true);
                 if (r.isOneDayOnly()) body.put("fasting_date", r.dateIso);
+                // Only alarms send the 005 columns, so medicines still upload to an older backend.
+                // An alarm waits here (and rings anyway) until the cloud has them.
+                if (r.isAlarm()) {
+                    body.put("kind", r.kind);
+                    body.put("created_by", r.createdBy);
+                }
                 if (httpJson(base + "/rest/v1/elder_reminders?on_conflict=id", "POST", key, body.toString(),
                         "resolution=merge-duplicates,return=minimal") != null) {
                     AbueloStore.setPendingUpload(c, "elder_reminders", r.id, false);
