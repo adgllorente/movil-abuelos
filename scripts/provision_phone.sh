@@ -54,7 +54,7 @@ else
 fi
 
 echo "==> 3. Activando modo Device Owner oficial (conservando Bootloader cerrado y Play Integrity)..."
-if adb shell dumpsys device_policy | grep -q "$PKG"; then
+if adb shell dumpsys device_policy | grep -A1 "Device Owner:" | grep -q "$PKG"; then
   echo "    Device Owner ya estaba activo para $PKG ✓"
 else
   adb shell dpm set-device-owner "$ADMIN"
