@@ -67,6 +67,11 @@ final class Tile {
             list.add(new Tile("whatsapp", R.string.tile_whatsapp, 0,
                     R.color.whatsapp_green, R.color.whatsapp_green_dark, null, WHATSAPP));
         }
+        // Her own wake-up alarms; the family can hide it (the alarms already set keep ringing).
+        if (AbueloStore.allowElderAlarms(c)) {
+            list.add(new Tile("alarm", R.string.tile_alarm, R.drawable.nb_tile_alarm,
+                    R.color.alarm_amber, R.color.alarm_amber_dark, AlarmSetupActivity.class));
+        }
         if (list.size() % 2 != 0) {
             list.add(new Tile("sos", R.string.btn_sos, R.drawable.nb_tile_sos,
                     R.color.danger, R.color.danger_dark, null));
