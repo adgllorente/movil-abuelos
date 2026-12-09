@@ -114,6 +114,8 @@ final class FamilyStore {
     private boolean refreshAgain;
     private final List<Runnable> afterRefresh = new ArrayList<>();
     private Models.Outcome lastElderSync;
+    /** Columns of the cloud's elders table (from the last refresh); null until one is known. */
+    private Set<String> cloudElderColumns;
 
     /** Bumped whenever what the screens show may have changed (not for the refreshing spinner alone). */
     private int revision;
@@ -304,6 +306,15 @@ final class FamilyStore {
         return hasLiveData() && !e.telemetryIsSample;
     }
 
+    /**
+     * False only when the connected cloud is known to lack this elders column (a migration not
+     * applied yet), so its setting is not offered: sending it would make the cloud refuse every
+     * other setting sent along with it.
+     */
+    boolean cloudHasElderColumn(String column) {
+        return !isCloudConfigured() || cloudElderColumns == null || cloudElderColumns.contains(column);
+    }
+
     /** Result of the last push of elder settings (null while waiting / nothing sent yet). */
     Models.Outcome lastElderSync() {
         return lastElderSync;
@@ -315,8 +326,8 @@ final class FamilyStore {
     /**
      * Changes one setting of grandparent elderId (the one the screen was built for, never "whoever
      * is selected now", so a stale screen cannot write to another grandparent). Known columns: name, secret_family_word,
-     * show_radio_tile, show_bank_tile, show_whatsapp_tile, auto_speakerphone, block_unknown_callers
-     * (sent to the cloud), phone, device_name (only on this device). Any other column is kept in
+     * show_radio_tile, show_bank_tile, show_whatsapp_tile, auto_speakerphone, block_unknown_callers,
+     * return_home_mode, return_home_delay_min, whatsapp_open_mode (sent to the cloud), phone, device_name (only on this device). Any other column is kept in
      * Elder.extras and sent to the cloud as is. Sending waits 0.9 s after the last change.
      */
     void setElderField(String elderId, String column, Object value) {
@@ -333,6 +344,9 @@ final class FamilyStore {
             case "show_whatsapp_tile": e.showWhatsappTile = Boolean.TRUE.equals(value); break;
             case "auto_speakerphone": e.autoSpeakerphone = Boolean.TRUE.equals(value); break;
             case "block_unknown_callers": e.blockUnknownCallers = Boolean.TRUE.equals(value); break;
+            case "return_home_mode": e.returnHomeMode = String.valueOf(value); break;
+            case "return_home_delay_min": e.returnHomeDelayMin = value instanceof Number ? ((Number) value).intValue() : 5; break;
+            case "whatsapp_open_mode": e.whatsappOpenMode = String.valueOf(value); break;
             default:
                 try {
                     e.extras.put(column, v);
@@ -792,6 +806,7 @@ final class FamilyStore {
         if (!u.isEmpty() && !u.contains("://")) u = "https://" + u;
         supabaseUrl = u;
         supabaseKey = key == null ? "" : key.trim();
+        cloudElderColumns = null; // maybe another cloud: learnt again on the next refresh
         prefs.edit().putString(KEY_URL, supabaseUrl).putString(KEY_KEY, supabaseKey).apply();
         if (!isCloudConfigured()) {
             cloudState = CLOUD_NOT_CONFIGURED;
@@ -1128,6 +1143,12 @@ final class FamilyStore {
         // 1. Grandparents: the cloud list replaces the example family.
         Set<String> cloudIds = new LinkedHashSet<>(res.ids);
         JSONArray rows = res.elders.rows();
+        if (rows.length() > 0) {
+            Set<String> columns = new HashSet<>();
+            Iterator<String> names = CloudClient.Response.row(rows, 0).keys();
+            while (names.hasNext()) columns.add(names.next());
+            cloudElderColumns = columns;
+        }
         List<Models.Elder> ordered = new ArrayList<>();
         for (int i = 0; i < rows.length(); i++) {
             JSONObject row = CloudClient.Response.row(rows, i);
@@ -1199,6 +1220,10 @@ final class FamilyStore {
         if (has(row, "show_whatsapp_tile", blocked)) e.showWhatsappTile = row.optBoolean("show_whatsapp_tile", e.showWhatsappTile);
         if (has(row, "auto_speakerphone", blocked)) e.autoSpeakerphone = row.optBoolean("auto_speakerphone", e.autoSpeakerphone);
         if (has(row, "block_unknown_callers", blocked)) e.blockUnknownCallers = row.optBoolean("block_unknown_callers", e.blockUnknownCallers);
+        // Missing on a backend without migration 004: the values here stay as they are.
+        if (has(row, "return_home_mode", blocked)) e.returnHomeMode = str(row, "return_home_mode", e.returnHomeMode);
+        if (has(row, "return_home_delay_min", blocked)) e.returnHomeDelayMin = row.optInt("return_home_delay_min", e.returnHomeDelayMin);
+        if (has(row, "whatsapp_open_mode", blocked)) e.whatsappOpenMode = str(row, "whatsapp_open_mode", e.whatsappOpenMode);
         if (!blocked.contains("doctor_window_until")) {
             e.doctorWindowUntil = row.isNull("doctor_window_until") ? 0
                     : Models.parseTimestamp(row.optString("doctor_window_until", ""));

@@ -71,6 +71,12 @@ final class Models {
         boolean blockUnknownCallers = true;
         /** Epoch ms until which unknown callers are let through; 0 = closed. */
         long doctorWindowUntil;
+        /** Back to the home screen when the screen turns off: "off", "immediate" or "delayed". */
+        String returnHomeMode = "immediate";
+        /** Minutes with the screen off for "delayed" (1..60). */
+        int returnHomeDelayMin = 5;
+        /** WhatsApp button: "resume" (where she left it) or "home" (always the chat list). */
+        String whatsappOpenMode = "resume";
 
         // Live telemetry written by the phone (elder_telemetry)
         int batteryPercent = 100;
@@ -127,6 +133,9 @@ final class Models {
             o.put("auto_speakerphone", autoSpeakerphone);
             o.put("block_unknown_callers", blockUnknownCallers);
             o.put("doctor_window_until", doctorWindowUntil);
+            o.put("return_home_mode", returnHomeMode);
+            o.put("return_home_delay_min", returnHomeDelayMin);
+            o.put("whatsapp_open_mode", whatsappOpenMode);
             o.put("battery_percent", batteryPercent);
             o.put("is_charging", isCharging);
             o.put("in_quiet_mode", inQuietMode);
@@ -156,6 +165,9 @@ final class Models {
             e.autoSpeakerphone = o.optBoolean("auto_speakerphone", true);
             e.blockUnknownCallers = o.optBoolean("block_unknown_callers", true);
             e.doctorWindowUntil = o.optLong("doctor_window_until", 0);
+            e.returnHomeMode = o.optString("return_home_mode", "immediate");
+            e.returnHomeDelayMin = o.optInt("return_home_delay_min", 5);
+            e.whatsappOpenMode = o.optString("whatsapp_open_mode", "resume");
             e.batteryPercent = o.optInt("battery_percent", 100);
             e.isCharging = o.optBoolean("is_charging", false);
             e.inQuietMode = o.optBoolean("in_quiet_mode", false);
