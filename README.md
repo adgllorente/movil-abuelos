@@ -56,6 +56,20 @@ Los cambios hechos en la app de la familia llegan a su móvil en el siguiente si
 
 ![AbueloOS Familia en Android: estado, contactos, medicinas y vista previa de su pantalla](docs/familia-android.jpg)
 
+## Volver al inicio al bloquear
+
+Si está en WhatsApp (o en otra app) y apaga la pantalla, al encenderla encuentra su pantalla de inicio y no la app
+donde estaba. Se ajusta en la app de la familia, en **Su móvil > Al bloquear la pantalla**:
+
+- **Volver al inicio al bloquear**: «No», «Al momento» (por defecto) o «Tras unos minutos» (1, 2, 5, 10, 15, 30 o 60
+  minutos con la pantalla apagada).
+- **Al abrir WhatsApp**: «Seguir donde lo dejó» (por defecto, como siempre) o «Empezar siempre en la lista de chats».
+
+Nunca vuelve al inicio durante una llamada de teléfono o de WhatsApp (el sensor de proximidad apaga la pantalla al
+acercarla a la oreja), ni con la pantalla de llamada o un aviso abiertos. Con una llamada de WhatsApp en curso, el botón
+de WhatsApp siempre vuelve a la llamada. Necesita la migración `004` en la nube; sin ella, su móvil vuelve al inicio al
+momento y WhatsApp sigue donde lo dejó.
+
 ## ¿No sabes programar?
 
 Puedes configurarlo con ayuda de [freevibe](https://github.com/htsecurity/freevibe), un agente de IA para la terminal
